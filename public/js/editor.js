@@ -4019,8 +4019,13 @@
                         if (alt === null) {
                             return;
                         }
+                        // (only an address of the plugin's image store: anything else is not inserted)
+                        const src = imageSrc(answer.url);
+                        if (!src) {
+                            return;
+                        }
                         const image = document.createElement('img');
-                        image.setAttribute('src', imageSrc(answer.url) || answer.url);
+                        image.setAttribute('src', src);
                         image.setAttribute('alt', alt.trim());
                         insertNodeAtSelection(image);
                     }))

@@ -59,8 +59,9 @@
         const entries = [];
         document.querySelectorAll('.navbar-nav a[href], .mm-side-panel a[href], .user-menu a.dropdown-item[href]').forEach((link) => {
             const href = link.getAttribute('href') || '';
-            // Only real pages (not "#", separators or scripts)
-            if (href === '' || href.startsWith('#') || href.startsWith('javascript:') || link.closest('.mm-palette') || hiddenByLayout(link)) {
+            // Only real pages (not "#", separators or scripts): ^\s*(javascript|data|vbscript): = an address of one of
+            // these schemes, in any case and after spaces (browsers ignore both)
+            if (href === '' || href.startsWith('#') || /^\s*(javascript|data|vbscript):/i.test(href) || link.closest('.mm-palette') || hiddenByLayout(link)) {
                 return;
             }
             // The name without the badges the plugin adds (mark "New", number of results)
