@@ -1,0 +1,24 @@
+{#
+ # Menu Manager – rename, hide, move and add entries of the GLPI main menu.
+ # Tab "My menu" of the user's settings (Rights::showPreference()): link to the editor of the own menu.
+ # @link      https://developer-labs.com/en/glpi-development/
+ # @copyright Developer Labs LLC
+ # @license   GPL-3.0-or-later – see LICENSE
+ # @version   0.9.0
+ # @created   2026-10-23
+ #}
+<div class="card">
+    <div class="card-body">
+        <p>{{ __('Arrange the main menu for yourself: order, names, icons, hidden entries and own links. It only changes your menu.', 'menumanager') }}</p>
+        <p class="text-muted">
+            {{ has_own ? __('You use your own menu.', 'menumanager') : __('You use the menu of your profile.', 'menumanager') }}
+        </p>
+        <p>
+            <i class="ti ti-star" aria-hidden="true"></i>
+            {{ __('Tip: the star next to the breadcrumbs adds the page you are on – with its filters – to your favorites at the top of your menu.', 'menumanager') }}
+        </p>
+        <a class="btn btn-primary" href="{{ editor_url }}">
+            <i class="{{ icon }} me-1" aria-hidden="true"></i>{{ __('Arrange my menu', 'menumanager') }}
+        </a>
+    </div>
+</div>

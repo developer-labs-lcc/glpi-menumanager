@@ -1,0 +1,76 @@
+{#
+ # Menu Manager – rename, hide, move and add entries of the GLPI main menu.
+ # Page of GLPI the browser comes back to after buying a licence (Controller\LicenceController::licenceReturn(),
+ # see LicenceReturn): asks before the licence is taken over ("Take over" sends the form, with GLPI's CSRF
+ # check), or says why it cannot be taken over and shows licensee and key to enter them by hand.
+ # @link      https://developer-labs.com/en/glpi-development/
+ # @copyright Developer Labs LLC
+ # @license   GPL-3.0-or-later – see LICENSE
+ # @version   0.9.0
+ # @created   2026-11-04
+ #}
+{% if is_helpdesk %}
+    {{ call('Html::helpHeader', [title]) }}
+{% else %}
+    {{ call('Html::header', [title]) }}
+{% endif %}
+
+<div class="card mm-licence-return" id="mm-licence-return">
+    <div class="card-header">
+        <h2 class="card-title"><i class="ti ti-crown me-2" aria-hidden="true"></i>{{ title }}</h2>
+    </div>
+    <div class="card-body">
+        {% if problem == '' %}
+            {# (the name as in the licence, the last valid day, the users it is for) #}
+            <p class="fs-3 mb-3" id="mm-return-question">{{ __('Take over the licence for %1$s until %2$s (%3$s)?', 'menumanager')|format(name, until, users) }}</p>
+            {# (the short licence key when known, else the long signed one) #}
+            <p class="mb-2">{{ __('Licence key', 'menumanager') }}: <code class="font-monospace" id="mm-return-key">{{ short ?: key }}</code></p>
+            {% if replaces is not null %}
+                <div class="alert alert-info py-2" id="mm-return-replaces" role="status">
+                    {{ replaces != '' ? __('This replaces the licence stored now for %s', 'menumanager')|format(replaces) : __('This replaces the licence stored now', 'menumanager') }}
+                </div>
+            {% endif %}
+            <form method="post" action="{{ action }}" class="d-flex flex-wrap gap-2 mt-3" id="mm-return-form">
+                <input type="hidden" name="operation" value="confirm">
+                {% if csrf_token %}
+                    <input type="hidden" name="_glpi_csrf_token" value="{{ csrf_token }}">
+                {% endif %}
+                <button type="submit" class="btn btn-primary" id="mm-return-confirm"><i class="ti ti-lock-open me-1" aria-hidden="true"></i>{{ _x('licence', 'Take over', 'menumanager') }}</button>
+                <a class="btn btn-outline-secondary" id="mm-return-cancel" href="{{ editor_url ?: home_url }}">{{ __('Cancel', 'menumanager') }}</a>
+            </form>
+        {% else %}
+            <div class="alert alert-warning" id="mm-return-error" role="alert">{{ message }}</div>
+            {% if name != '' or key != '' %}
+                {# Licensee and key as brought back, to copy and enter by hand (read-only fields: easy to select) #}
+                <p class="mb-2" id="mm-return-manual">
+                    {{- problem == 'right'
+                        ? __('An administrator who may change GLPI\'s configuration can enter them: settings of the Menu Manager, tab Licence', 'menumanager')
+                        : __('You can still enter the licence by hand: settings of the Menu Manager, tab Licence', 'menumanager') -}}
+                </p>
+                <div class="mb-3" style="max-width: 40rem">
+                    <label class="form-label" for="mm-return-name">{{ __('Licensee', 'menumanager') }}</label>
+                    <input type="text" class="form-control mb-2" id="mm-return-name" value="{{ name }}" readonly>
+                    <label class="form-label" for="mm-return-code">{{ __('Licence key', 'menumanager') }}</label>
+                    {# (the short licence key when known – it is what is entered in the tab Licence –, else the long
+                       signed one in several lines: 125 characters in 25 blocks) #}
+                    {% if short %}
+                        <input type="text" class="form-control font-monospace" id="mm-return-code" value="{{ short }}" readonly spellcheck="false">
+                    {% else %}
+                        <textarea class="form-control font-monospace" id="mm-return-code" rows="4" readonly spellcheck="false">{{ key }}</textarea>
+                    {% endif %}
+                </div>
+            {% endif %}
+            {% if editor_url %}
+                <a class="btn btn-primary" id="mm-return-editor" href="{{ editor_url }}"><i class="ti ti-arrow-left me-1" aria-hidden="true"></i>{{ __('To the Menu Manager', 'menumanager') }}</a>
+            {% else %}
+                <a class="btn btn-primary" id="mm-return-home" href="{{ home_url }}"><i class="ti ti-home me-1" aria-hidden="true"></i>{{ __('To the start page', 'menumanager') }}</a>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+
+{% if is_helpdesk %}
+    {{ call('Html::helpFooter') }}
+{% else %}
+    {{ call('Html::footer') }}
+{% endif %}

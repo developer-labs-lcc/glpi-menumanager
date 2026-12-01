@@ -1,0 +1,26 @@
+{
+    "name": "developer-labs/glpi-menumanager",
+    "description": "Menu Manager – rename, hide, move and add entries of the GLPI main menu (GLPI 11 and 12)",
+    "type": "glpi-plugin",
+    "license": "GPL-3.0-or-later",
+    "authors": [
+        {
+            "name": "Developer Labs LLC & AI"
+        }
+    ],
+    "require": {
+        "php": ">=8.2"
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "platform": {
+            "php": "8.2.99"
+        },
+        "sort-packages": true
+    },
+    "autoload": {
+        "psr-4": {
+            "GlpiPlugin\\Menumanager\\": "src/"
+        }
+    }
+}

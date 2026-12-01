@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<!--
+  Menu Manager – rename, hide, move and add entries of the GLPI main menu.
+
+  Browser test of the header (menumanager.js, buildBar('header'), meta "menumanager-header"):
+  GLPI's page with its top bar as GLPI 11/12 renders it in the vertical layout
+  (templates/layout/parts/page_header.html.twig: breadcrumbs, search, user menu), a section of the
+  main menu shown in the header, and a header that moves the user menu and the breadcrumbs into
+  itself, is fixed and hides GLPI's top bar. The section is also marked for the extra menu
+  (panel.js), which must show it as well. The copies of the section leave out its hidden entry and
+  draw its separator; GLPI's breadcrumbs (same icon classes as the entry) get no description or
+  mark and are not counted; the quick search (palette.js) lists no hidden entry or section.
+  Run by tests/ui/run.sh; results in <pre id="ui-result">.
+
+  @link      https://developer-labs.com/en/glpi-development/
+  @copyright Developer Labs LLC
+  @license   GPL-3.0-or-later – see LICENSE
+  @version   0.9.0
+  @created   2026-10-29
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Header test</title>
+<link rel="stylesheet" href="../../public/css/menumanager.css">
+<link rel="stylesheet" href="../../public/css/panel.css">
+</head>
+<body class="vertical-layout">
+<div class="page">
+  <!-- GLPI's menu as a column, with a section shown in the header (MenuRenderer::HEADER_CLASS, Footer::sectionClass()) -->
+  <aside class="navbar navbar-vertical sidebar">
+    <ul class="navbar-nav" id="menu_test">
+      <li class="nav-item dropdown" id="mm-header-source">
+        <button type="button" class="nav-link dropdown-toggle"><i class="ti ti-settings mm-header-only mm-fs-1a2b3c4d mm-panel"></i><span class="menu-label">Administration</span></button>
+        <div class="dropdown-menu">
+          <!-- A separator with a name (MenuRenderer::separatorItem()) and the hidden entry of the current page (MenuRenderer::HIDDEN_CLASS) -->
+          <a class="dropdown-item" href="/#mm-separator"><i class="mm-separator mm-separator-heading"></i><span>Team</span></a>
+          <a class="dropdown-item" href="/front/user.php" id="mm-header-users"><i class="ti ti-user mm-k-0a1b2c3d mm-x-0a1b2c3d"></i><span>Users</span></a>
+          <a class="dropdown-item" href="/front/group.php"><i class="ti ti-users"></i><span>Groups</span></a>
+          <a class="dropdown-item" href="/front/profile.php" id="mm-hidden-entry"><i class="ti ti-id mm-hidden"></i><span>Profiles</span></a>
+        </div>
+      </li>
+      <!-- A section hidden for the user, kept for the current page (its icon has "mm-hidden") -->
+      <li class="nav-item dropdown" id="mm-hidden-section">
+        <button type="button" class="nav-link dropdown-toggle"><i class="ti ti-lock mm-hidden"></i><span class="menu-label">Hidden section</span></button>
+        <div class="dropdown-menu"><a class="dropdown-item" href="/front/secret.php"><i class="ti ti-key"></i><span>Secret</span></a></div>
+      </li>
+      <li class="nav-item"><a class="nav-link" href="/front/ticket.php" id="mm-plain-entry"><i class="ti ti-alert-circle"></i><span class="menu-label">Tickets</span></a></li>
+    </ul>
+  </aside>
+  <!-- GLPI's top bar: breadcrumbs, search and user menu in ".header-container" -->
+  <header class="navbar d-print-none sticky-lg-top" id="glpi-top-bar">
+    <div class="container-fluid header-container">
+      <!-- GLPI's breadcrumbs repeat the icon of the entry of the page with all its classes -->
+      <!-- (as GLPI writes them: the name as plain text after the icon; GLPI 11 with a tooltip, GLPI 12
+           without; a part without an icon keeps its text) -->
+      <nav aria-label="breadcrumb" id="glpi-breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item">Home</li>
+        <li class="breadcrumb-item text-truncate"><a href="/front/central.php" id="mm-bc-glpi11" class="d-inline-flex align-items-center gap-1" title="Start">
+            <i class="ti ti-home-2"></i>
+            Start
+         </a></li>
+        <li class="breadcrumb-item text-truncate"><a href="/front/computer.php" id="mm-bc-glpi12" class="d-inline-flex align-items-center gap-1">
+            <i class="ti ti-package" aria-hidden="true"></i>
+            Assets
+         </a></li>
+        <li class="breadcrumb-item text-truncate"><a href="/front/computer.form.php?id=1" id="mm-bc-noicon" class="d-inline-flex align-items-center gap-1">
+            <i class=""></i>
+            PC-0001
+         </a></li>
+        <li class="breadcrumb-item"><a href="#breadcrumb" id="mm-breadcrumb-link" title="Users"><i class="ti ti-user mm-k-0a1b2c3d mm-x-0a1b2c3d"></i><span>Users</span></a></li></ol></nav>
+      <!-- The links of the page after the breadcrumbs (layout/parts/context_links.html.twig) -->
+      <ul class="nav navbar-nav flex-row" id="glpi-context"><li class="nav-item"><a href="/front/computer.form.php" class="btn">Add</a></li></ul>
+      <div class="ms-lg-auto d-none d-lg-block" id="glpi-search"><form role="search"><input name="globalsearch" type="search" class="form-control"><button type="submit">Search</button></form></div>
+      <!-- (GLPI 12 wraps the user menu in a div.btn-group; GLPI 11 does not) -->
+      <div class="ms-md-4 d-none d-lg-block" id="glpi-user"><div class="btn-group"><div class="navbar-nav flex-row order-md-last user-menu"><div class="nav-item dropdown"><a href="#" class="nav-link d-flex user-menu-dropdown-toggle" id="glpi-user-toggle"><div class="pe-2 d-none d-xl-block" id="glpi-user-info"><div>Super-Admin</div><div class="mt-1 small">Root entity</div></div><span class="avatar" id="glpi-user-avatar">GL</span></a><div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow animate__animated animate__fadeInRight" id="glpi-user-menu" data-bs-popper="static"><a class="dropdown-item" href="#">Logout</a></div></div></div></div></div>
+    </div>
+  </header>
+  <div class="page-wrapper"><div class="page-body" style="height: 2000px">Page</div></div>
+</div>
+<!-- The header: fixed, centred, GLPI's top bar hidden; an own link, the section (both with the
+     icon only), the user menu and the breadcrumbs and the search, a section not in the menu left out -->
+<meta name="menumanager-header" data-label="Header" content='{"fixed":true,"align":"center","hide_glpi":true,"search_expand":true,"items":[
+  {"kind":"link","title":"Intranet","icon":"ti ti-home","url":"https://intranet.example.org/","blank":true,"description":"Our pages","icon_only":true},
+  {"kind":"section","class":"mm-fs-1a2b3c4d","icon_only":true},
+  {"kind":"section","class":"mm-fs-ffffffff"},
+  {"kind":"breadcrumbs","icon_only":true},
+  {"kind":"search","icon_only":true},
+  {"kind":"usermenu","icon_only":true}
+]}'>
+<!-- Description and mark of the entry "Users" (MenuHook::extras()) -->
+<meta name="menumanager-extras" content='{"mm-x-0a1b2c3d":{"d":"Manage users","t":"New"}}'>
+<!-- Order as in setup.php: panel.js first -->
+<script src="../../public/js/panel.js"></script>
+<script src="../../public/js/menumanager.js"></script>
+<!-- Quick search (palette.js): its button "Create" -->
+<meta name="menumanager-palette" content='{"texts":{"title":"Quick search","placeholder":"","hint":"","none":"Nothing found.","ticket":"Ticket %d","create":"Create"},"actions":[{"name":"New Ticket","url":"/front/ticket.form.php","icon":"ti ti-alert-circle","section":"Action"}],"ticket_url":"/front/ticket.form.php?id="}'>
+<script src="../../public/js/palette.js"></script>
+<pre id="ui-result"></pre>
+<script>
+// After "load": menumanager.js builds the bars on DOMContentLoaded, which comes after this script
+window.addEventListener('load', function () {
+    'use strict';
+    const results = [];
+    const check = (label, ok, extra) => results.push({label: label, ok: !!ok, extra: ok ? '' : (extra || '')});
+    const header = document.querySelector('.mm-header');
+    const topBar = document.getElementById('glpi-top-bar');
+    check('header: built above GLPI\'s top bar, named for screen readers', !!header && header.nextElementSibling === topBar
+        && header.getAttribute('aria-label') === 'Header' && document.body.classList.contains('mm-has-header'));
+    check('… centred, fixed (sticky at the top)', !!header && header.classList.contains('mm-footer-align-center') && header.classList.contains('mm-header-fixed')
+        && window.getComputedStyle(header).position === 'sticky' && document.body.classList.contains('mm-has-header-fixed'));
+    const items = header ? Array.from(header.querySelectorAll('.mm-footer-list > li')) : [];
+    check('… items in order (a section not in the menu left out)', // (without the classes of the state of the search and of "icon only")
+        JSON.stringify(items.map((item) => item.className.replace(/ mm-search-\S+| ?mm-icon-only/g, '') || 'link'))
+        === JSON.stringify(['link', 'dropdown mm-footer-section', 'mm-header-widget mm-header-breadcrumbs', 'mm-header-widget mm-header-search', 'mm-header-widget mm-header-usermenu']),
+        JSON.stringify(items.map((item) => item.className)));
+    const section = header ? header.querySelector('.mm-footer-section') : null;
+    // The name of a link without the badges the plugin adds (mark "New")
+    const nameOf = (link) => {
+        const copy = link.cloneNode(true);
+        copy.querySelectorAll('.badge').forEach((badge) => badge.remove());
+        return copy.textContent.trim();
+    };
+    check('… the section opens downwards with its entries (copies without ids), not the hidden one', !!section && section.classList.contains('dropdown')
+        && Array.from(section.querySelectorAll('.dropdown-menu a')).map(nameOf).join(',') === 'Team,Users,Groups'
+        && !section.querySelector('[id]'), section ? Array.from(section.querySelectorAll('.dropdown-menu a')).map(nameOf).join(',') : 'no section');
+    const separatorCopy = section ? section.querySelector('.mm-footer-menu .dropdown-item:has(> i.mm-separator)') : null;
+    check('… its separator drawn as a heading (no link, not clickable, without its icon)', !!separatorCopy && !separatorCopy.hasAttribute('href')
+        && window.getComputedStyle(separatorCopy).pointerEvents === 'none' && window.getComputedStyle(separatorCopy.querySelector('i')).display === 'none'
+        && window.getComputedStyle(separatorCopy).textTransform === 'uppercase');
+    // Option "Icon only": the name not to be seen (but in the page for screen readers), the tooltip names it
+    const ownLink = items[0] ? items[0].querySelector('a') : null;
+    const sectionButton = section ? section.querySelector('.dropdown-toggle') : null;
+    const nameBox = (control) => control.querySelector('span').getBoundingClientRect();
+    check('… icon only: the link shows its icon, its name hidden from the eye, the tooltip with the description', !!ownLink && items[0].classList.contains('mm-icon-only')
+        && nameBox(ownLink).width <= 1 && ownLink.querySelector('span').textContent === 'Intranet' && ownLink.title === 'Intranet – Our pages'
+        // (the page has no icon font: the icon is only checked to be there and shown)
+        && window.getComputedStyle(ownLink.querySelector('i')).display !== 'none', ownLink ? ownLink.title + ' / ' + nameBox(ownLink).width : 'no link');
+    check('… the section too (name as tooltip, still opens its entries)', !!sectionButton && section.classList.contains('mm-icon-only') && nameBox(sectionButton).width <= 1
+        && sectionButton.title === 'Administration' && sectionButton.querySelector('span').textContent === 'Administration', sectionButton ? sectionButton.title : 'no button');
+    check('… not the search (also when asked for)', !items[3].classList.contains('mm-icon-only'));
+    // The user menu with "icon only": only the picture or initials of the user stay; profile and
+    // entity hidden from the eye (still in the page) and as the tooltip of the button
+    // Opened in the right half of the header: GLPI's animation from the right stays; moved to the left
+    // half: it slides in from the left (class "mm-usermenu-start", see menumanager.css)
+    const userPart = items[4];
+    const openUserMenu = () => document.getElementById('glpi-user-toggle').dispatchEvent(new Event('show.bs.dropdown', {bubbles: true}));
+    openUserMenu();
+    const atRight = !userPart.classList.contains('mm-usermenu-start');
+    userPart.parentElement.prepend(userPart);
+    openUserMenu();
+    const userMenuStyle = window.getComputedStyle(document.getElementById('glpi-user-menu'));
+    check('… user menu at the left of the header: slides in from the left (at the right: from the right, as GLPI)', atRight && userPart.classList.contains('mm-usermenu-start')
+        && userMenuStyle.animationName === 'fadeInLeft', userMenuStyle.animationName);
+    check('… opens to the right of its button, its little arrow on the left: "dropdown-menu-end" (Bootstrap places it by it) taken away', !document.getElementById('glpi-user-menu').classList.contains('dropdown-menu-end'));
+    userPart.parentElement.append(userPart);
+    openUserMenu();
+    check('… back in the right half: aligned to the right again, as GLPI', document.getElementById('glpi-user-menu').classList.contains('dropdown-menu-end') && !userPart.classList.contains('mm-usermenu-start'));
+    const userInfo = document.getElementById('glpi-user-info');
+    check('… user menu icon only: profile and entity hidden from the eye, as tooltip; the initials stay', items[4].classList.contains('mm-icon-only')
+        && userInfo.getBoundingClientRect().width <= 1 && userInfo.textContent.includes('Super-Admin')
+        && document.getElementById('glpi-user-toggle').title === 'Super-Admin – Root entity'
+        && document.getElementById('glpi-user-avatar').getBoundingClientRect().width > 0, document.getElementById('glpi-user-toggle').title + ' / ' + userInfo.getBoundingClientRect().width);
+    // The breadcrumbs with "icon only": GLPI's plain text after the icon hidden from the eye (still in
+    // the page), the tooltip naming the part (GLPI 12 has none: set); a part without an icon keeps its text
+    const crumbName = (id) => document.querySelector('#' + id + ' .mm-icon-only-name');
+    check('… breadcrumbs icon only: the names hidden from the eye, still in the page', items[2].classList.contains('mm-icon-only')
+        && !!crumbName('mm-bc-glpi11') && crumbName('mm-bc-glpi11').textContent === 'Start' && crumbName('mm-bc-glpi11').getBoundingClientRect().width <= 1
+        && !!crumbName('mm-bc-glpi12') && crumbName('mm-bc-glpi12').getBoundingClientRect().width <= 1, items[2].className);
+    check('… the tooltip names each part (GLPI\'s kept, set where GLPI 12 has none)', document.getElementById('mm-bc-glpi11').title === 'Start'
+        && document.getElementById('mm-bc-glpi12').title === 'Assets', document.getElementById('mm-bc-glpi12').title);
+    check('… a part without an icon keeps its text', !crumbName('mm-bc-noicon') && document.getElementById('mm-bc-noicon').getBoundingClientRect().width > 20);
+    check('… the section hidden in the main menu (still in the page), the other entries shown',
+        window.getComputedStyle(document.getElementById('mm-header-source')).display === 'none'
+        && window.getComputedStyle(document.getElementById('mm-plain-entry').closest('li')).display !== 'none');
+    check('… breadcrumbs, search and user menu moved (not copied) from GLPI\'s top bar',
+        !!header && header.contains(document.getElementById('glpi-breadcrumbs')) && header.contains(document.getElementById('glpi-user'))
+        && header.contains(document.getElementById('glpi-search')) && document.querySelectorAll('.user-menu').length === 1);
+    check('… the button "Create" right of the search', !!document.getElementById('mm-create') && document.getElementById('mm-create').previousElementSibling === document.getElementById('glpi-search'));
+    const searchField = document.querySelector('.mm-header-search input');
+    check('… the search field low (at most 36 px)', searchField.getBoundingClientRect().height <= 36, String(searchField.getBoundingClientRect().height));
+    // Option "search_expand": a click on the magnifier opens the field, left empty it closes
+    const searchPart = document.querySelector('.mm-header-search');
+    const magnifier = searchPart.querySelector('button[type="submit"]');
+    let submitted = 0;
+    searchPart.querySelector('form').addEventListener('submit', (event) => {
+        submitted++;
+        event.preventDefault();
+    });
+    check('… option "opens with a click": closed at first, no room taken by the field', searchPart.classList.contains('mm-search-closed') && searchField.getBoundingClientRect().width <= 4
+        && magnifier.getAttribute('aria-expanded') === 'false', String(searchField.getBoundingClientRect().width));
+    check('… closed: the field not reached with Tab nor seen, the magnifier is', searchField.tabIndex === -1 && window.getComputedStyle(searchField).visibility === 'hidden'
+        && magnifier.tabIndex === 0, searchField.tabIndex + ' / ' + window.getComputedStyle(searchField).visibility);
+    magnifier.click();
+    check('… the click opens it, puts the cursor into it and does not search', !searchPart.classList.contains('mm-search-closed') && document.activeElement === searchField && submitted === 0);
+    check('… open: the field in the Tab order again', searchField.tabIndex === 0 && !searchField.hasAttribute('tabindex'));
+    searchField.value = 'printer';
+    magnifier.click();
+    check('… with a text the magnifier searches', submitted === 1);
+    searchField.value = '';
+    searchField.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+    check('… Escape closes it', searchPart.classList.contains('mm-search-closed'));
+    check('… the links of the page moved with the breadcrumbs', !!header && header.querySelector('.mm-header-breadcrumbs').contains(document.getElementById('glpi-context')) && !header.querySelector('.mm-header-context'));
+    check('… GLPI\'s top bar hidden (with the user menu in the header)', document.body.classList.contains('mm-hide-glpi-header')
+        && window.getComputedStyle(topBar).display === 'none');
+    // (measured against GLPI's ".page": the test page has the margin of the browser and a scrollbar)
+    const headerBox = header.getBoundingClientRect();
+    const pageBox = document.querySelector('.page').getBoundingClientRect();
+    check('… next to GLPI\'s menu, not over it and its logo; the column of the extra menu left free', Math.round(headerBox.left - pageBox.left) === 240
+        && Math.round(pageBox.right - headerBox.right) === 240, Math.round(headerBox.left - pageBox.left) + ' / ' + Math.round(pageBox.right - headerBox.right));
+    const panel = document.getElementById('mm-side-panel');
+    const copy = panel ? panel.querySelector('.mm-side-panel-menu > li') : null;
+    check('extra menu: a section marked for it is shown although it is in the header too', !!copy && window.getComputedStyle(panel).display !== 'none' && window.getComputedStyle(copy).display !== 'none',
+        copy ? window.getComputedStyle(copy).display : 'no copy');
+    check('… the copy without the classes of the header (else hidden, and taken for the section)', !!copy && !copy.querySelector('i.mm-header-only, i[class*="mm-fs-"]'));
+
+    // Description and mark: on the entry of the menu, not on GLPI's breadcrumbs with the same icon
+    const usersEntry = document.getElementById('mm-header-users');
+    const breadcrumbLink = document.getElementById('mm-breadcrumb-link');
+    check('description and mark: on the entry of the menu', usersEntry.title === 'Manage users' && !!usersEntry.querySelector('.mm-tag'), usersEntry.title);
+    check('… not on the breadcrumbs (their own tooltip stays)', breadcrumbLink.title === 'Users' && !breadcrumbLink.querySelector('.mm-tag'), breadcrumbLink.title);
+    // Usage statistics: the requests menumanager.js sends (fetch replaced; the pages are not opened)
+    const sent = [];
+    window.fetch = (url, options) => {
+        sent.push(String(url) + ' ' + String(options && options.body));
+        return Promise.resolve({ok: true, json: () => ({})});
+    };
+    const stay = (event) => event.preventDefault();
+    window.addEventListener('click', stay, true);
+    breadcrumbLink.click();
+    check('… a click on the breadcrumbs is not counted', sent.length === 0, sent.join(' | '));
+    usersEntry.click();
+    window.removeEventListener('click', stay, true);
+    check('… a click on the entry of the menu is', sent.length === 1 && sent[0].endsWith('/plugins/menumanager/click k=0a1b2c3d'), sent.join(' | '));
+
+    // Quick search (Ctrl+K): Bootstrap's dialog replaced (the page has no Bootstrap), the names found
+    window.bootstrap = {Modal: {getOrCreateInstance: (element) => ({
+        show: () => {
+            element.classList.add('show');
+            element.dispatchEvent(new Event('show.bs.modal'));
+        },
+        hide: () => element.classList.remove('show'),
+    })}};
+    document.dispatchEvent(new KeyboardEvent('keydown', {key: 'k', ctrlKey: true, bubbles: true}));
+    const paletteInput = document.querySelector('.mm-palette input');
+    const found = (term) => {
+        paletteInput.value = term;
+        paletteInput.dispatchEvent(new Event('input'));
+        return Array.from(document.querySelectorAll('.mm-palette .mm-palette-name')).map((name) => name.textContent);
+    };
+    check('quick search: finds the entries of the menu', !!paletteInput && found('Groups').includes('Groups'), paletteInput ? found('Groups').join(',') : 'no dialog');
+    check('… not the hidden entry of the current page', !!paletteInput && !found('Profiles').includes('Profiles'), paletteInput ? found('Profiles').join(',') : '');
+    check('… nor the entries of a hidden section', !!paletteInput && !found('Secret').includes('Secret'), paletteInput ? found('Secret').join(',') : '');
+    document.getElementById('ui-result').textContent = JSON.stringify(results);
+});
+</script>
+</body>
+</html>

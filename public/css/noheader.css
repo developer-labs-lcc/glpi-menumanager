@@ -1,0 +1,18 @@
+/**
+ * Menu Manager – rename, hide, move and add entries of the GLPI main menu.
+ *
+ * Loaded only on pages opened by a menu entry with the option "Hide the navigation"
+ * (parameter mm_view=noheader, see setup.php): hides GLPI's header (breadcrumbs, search, user
+ * menu; in the horizontal layout also the menu). The own header of the plugin is not built on
+ * such a page at all (setup.php). Reloading the page without the parameter shows both again.
+ *
+ * @link      https://developer-labs.com/en/glpi-development/
+ * @copyright Developer Labs LLC
+ * @license   GPL-3.0-or-later – see LICENSE
+ * @version   0.9.0
+ * @created   2026-10-23
+ */
+
+header.navbar[data-testid="main-header"] {
+    display: none !important;
+}

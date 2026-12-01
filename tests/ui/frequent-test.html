@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<!--
+  Menu Manager – rename, hide, move and add entries of the GLPI main menu.
+
+  Browser test of "Frequently visited" (see Frequent): GLPI's menu with the section of the favorites
+  as the plugin renders it while the favorites go into the footer bar (icon classes "mm-quick-only
+  mm-quick-favorites", see MenuHook::placePersonalSections()) – a favorite, the heading of the group
+  and two pages of the group (icon class "mm-frequent") – and the meta of the places. Checks the stars
+  of favorites.js (one per page of the group, a click sends the page to the favorites), the section
+  hidden in GLPI's menu, the footer bar with the favorites and then the group at its left end, and
+  the click report of menumanager.js ("p=1" for the pages of the group).
+  Requests are answered here (window.fetch replaced). Run by tests/ui/run.sh; results in <pre id="ui-result">.
+
+  @link      https://developer-labs.com/en/glpi-development/
+  @copyright Developer Labs LLC
+  @license   GPL-3.0-or-later – see LICENSE
+  @version   0.9.0
+  @created   2026-11-04
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Frequently visited test</title>
+<link rel="stylesheet" href="../../public/css/menumanager.css">
+<!-- The favorites (one, and "Frequently visited" with them) at the left end of the footer bar (the
+     nav.mm-footer below); "Recently viewed" not there -->
+<meta name="menumanager-quick" content='{"favorites":"footer","recent":null,"labels":{"favorites":"Favorites","frequent":"Frequently visited","recent":"Recently viewed"},"origin":"Shown by the Menu Manager"}'>
+<script>
+    // Answers of the server: the star asks whether the page is a favorite; adding is refused with
+    // 500 here (a reload would end the test), clicks are only recorded
+    window.CFG_GLPI = {root_doc: '/glpi'};
+    window.mmRequests = [];
+    window.fetch = (url, options) => {
+        const body = options && options.body ? String(options.body) : '';
+        window.mmRequests.push({url: String(url), method: (options && options.method) || 'GET', body: body});
+        if (String(url).includes('/favorite?')) {
+            return Promise.resolve(new Response(JSON.stringify({allowed: true, favorite: false, groups: [], texts: {add: 'Add to my favorites', remove: 'Remove', name: 'Name', ok: 'OK', cancel: 'Cancel', failed: 'Failed', full: 'Full'}}), {status: 200, headers: {'Content-Type': 'application/json'}}));
+        }
+        return Promise.resolve(new Response('{}', {status: String(url).includes('/favorite') ? 500 : 204}));
+    };
+    window.MenuManagerDialogs = {notices: [], notify: (message) => window.MenuManagerDialogs.notices.push(message)};
+</script>
+</head>
+<body>
+<aside class="navbar navbar-vertical">
+  <ul class="navbar-nav" id="menu">
+    <li class="nav-item dropdown">
+      <a class="nav-link dropdown-toggle" href="#"><i class="ti ti-star mm-quick-only mm-quick-favorites"></i><span class="menu-label">Favorites</span></a>
+      <div class="dropdown-menu show">
+        <a class="dropdown-item" href="/glpi/front/computer.php"><i class="ti ti-device-laptop"></i><span class="menu-label">My PCs</span></a>
+        <a class="dropdown-item" href="/glpi/#mm-separator"><i class="mm-separator mm-separator-heading mm-frequent-heading"></i><span class="menu-label">Frequently visited</span></a>
+        <a class="dropdown-item" id="fq-tickets" href="/glpi/front/ticket.php?mm_view=collapse"><i class="ti ti-alert-circle mm-k-0a1b2c3d mm-frequent"></i><span class="menu-label">Tickets</span></a>
+        <a class="dropdown-item" id="fq-problems" href="/glpi/front/problem.php"><i class="ti ti-alert-triangle mm-fg-aa3300 mm-k-0a1b2c3e mm-frequent"></i><span class="menu-label">Problems</span></a>
+      </div>
+    </li>
+    <li class="nav-item dropdown">
+      <a class="nav-link dropdown-toggle" href="#"><i class="ti ti-package"></i><span class="menu-label">Assets</span></a>
+      <div class="dropdown-menu show">
+        <a class="dropdown-item" id="plain-computers" href="/glpi/front/computer.php"><i class="ti ti-device-laptop mm-k-0a1b2c3f"></i><span class="menu-label">Computers</span></a>
+      </div>
+    </li>
+  </ul>
+</aside>
+<!-- The footer bar of the layout (built by menumanager.js on real pages): the groups go to its ends -->
+<nav class="mm-footer mm-footer-fixed mm-footer-align-center"><ul class="mm-footer-list"><li><a href="/glpi/front/tool.php">Tools</a></li></ul></nav>
+<header><nav><ol class="breadcrumb"><li><a href="/glpi/front/central.php">Home</a></li></ol></nav></header>
+<script src="../../public/js/menumanager.js"></script>
+<script src="../../public/js/favorites.js"></script>
+<script>
+window.addEventListener('load', () => window.setTimeout(async () => {
+    const results = [];
+    const check = (label, ok, extra) => results.push({label, ok: !!ok, extra: extra === undefined ? '' : String(extra)});
+    const wait = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms));
+    const $ = (selector) => document.querySelector(selector);
+    const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+    try {
+        await wait(300);
+        const stars = $$('.mm-frequent-star');
+        check('a star after each page of "Frequently visited", link and star in one row', stars.length === 2
+            && stars.every((star) => star.parentElement.classList.contains('mm-frequent-row') && star.previousElementSibling.querySelector('i.mm-frequent')), stars.length);
+        check('… none for favorites and other entries', !$('#plain-computers').parentElement.classList.contains('mm-frequent-row')
+            && !$('a[href="/glpi/front/computer.php"]').parentElement.classList.contains('mm-frequent-row'));
+        check('… named for screen readers with the page', stars[0].getAttribute('aria-label') === 'Add to my favorites: Tickets', stars[0].getAttribute('aria-label'));
+        check('the pages of the group dimmed by the stylesheet', Number(window.getComputedStyle($('#fq-tickets')).opacity) < 1);
+        check('the section of the favorites hidden in GLPI\'s menu (shown in the footer bar)', window.getComputedStyle($('#menu > li.nav-item')).display === 'none');
+        // Footer bar (of the page): the favorite at its left end, the group right after it
+        const favorites = $$('.mm-footer-quick-favorites a');
+        const bar = $$('.mm-footer-quick-frequent a');
+        const groups = Array.from($('nav.mm-footer').children);
+        check('footer: the favorite at the left end, "Frequently visited" right after it (each page once)', favorites.length === 1 && favorites[0].getAttribute('href') === '/glpi/front/computer.php'
+            && bar.length === 2 && bar[0].title === 'Tickets' && bar[1].title === 'Problems'
+            && groups[0].classList.contains('mm-footer-quick-favorites') && groups[1].classList.contains('mm-footer-quick-frequent')
+            && groups[1].classList.contains('mm-footer-quick-left-end') && !groups[0].classList.contains('mm-footer-quick-left-end'),
+            bar.map((link) => link.title).join(', '));
+        check('… their icons keep the classes (a click counts like one in the menu)', bar[0] && bar[0].querySelector('i').classList.contains('mm-frequent') && bar[0].querySelector('i').className.includes('mm-k-0a1b2c3d'));
+        // The star: the page without GLPI's path and without the page options, its name and the icon without the classes of the plugin
+        window.mmRequests.length = 0;
+        stars[1].click();
+        await wait(300);
+        const post = window.mmRequests.find((request) => request.method === 'POST' && request.url.endsWith('/plugins/menumanager/favorite'));
+        const sent = new URLSearchParams(post ? post.body : '');
+        check('a click on the star adds the page to the favorites', !!post && sent.get('operation') === 'add' && sent.get('page') === '/front/problem.php'
+            && sent.get('name') === 'Problems' && sent.get('icon') === 'ti ti-alert-triangle', post ? post.body : 'no request');
+        check('… refused by the server: a message, the star usable again', window.MenuManagerDialogs.notices.includes('Failed') && !stars[1].disabled, window.MenuManagerDialogs.notices.join(' | '));
+        // Clicks reported by menumanager.js (navigation stopped here): "p=1" for the group only
+        document.addEventListener('click', (event) => event.preventDefault());
+        window.mmRequests.length = 0;
+        $('#fq-tickets').click();
+        $('#plain-computers').click();
+        await wait(200);
+        const clicks = window.mmRequests.filter((request) => request.url.endsWith('/plugins/menumanager/click')).map((request) => request.body);
+        check('clicks: a page of the group reported as personal ("p=1"), another entry as before', clicks.length === 2 && clicks[0] === 'k=0a1b2c3d&p=1' && clicks[1] === 'k=0a1b2c3f', clicks.join(' | '));
+    } catch (error) {
+        check('no JavaScript error', false, error.stack || error);
+    }
+    const pre = document.createElement('pre');
+    pre.id = 'ui-result';
+    pre.textContent = JSON.stringify(results);
+    document.body.append(pre);
+}, 300));
+</script>
+</body>
+</html>

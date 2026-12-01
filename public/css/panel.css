@@ -1,0 +1,508 @@
+/**
+ * Menu Manager – rename, hide, move and add entries of the GLPI main menu.
+ *
+ * Extra menu (internally "side panel", see panel.js): the sections marked "Show in the extra menu" (icon class "mm-panel")
+ * in an own panel on the other side of GLPI's menu – here on the right; with GLPI's menu on the
+ * right (appearance), the stylesheet of the appearance puts it on the left.
+ *
+ * Only loaded for users who switched the panel on. Everything depends on the width of the window:
+ * - from 1400 px: panel as a column, the sections hidden in GLPI's menu, the page narrower,
+ * - 992–1399 px: no panel, the sections in GLPI's menu,
+ * - below 992 px: button next to the user menu, the panel opens from the bottom above the page.
+ * Only for GLPI's vertical menu (body.vertical-layout).
+ *
+ * @link      https://developer-labs.com/en/glpi-development/
+ * @copyright Developer Labs LLC
+ * @license   GPL-3.0-or-later – see LICENSE
+ * @version   0.9.0
+ * @created   2026-10-25
+ */
+
+.mm-side-panel,
+.mm-side-panel-toggle,
+.mm-side-panel-backdrop,
+.mm-side-panel-brand,
+.mm-side-panel-fold {
+    display: none;
+}
+
+/* Sections in the panel: in the style of GLPI's menu – its colours, or the own ones of the extra
+   menu (--mm-panel-bg / --mm-panel-fg, set by the stylesheet of the appearance) */
+.mm-side-panel {
+    background-color: var(--mm-panel-bg, var(--glpi-mainmenu-bg));
+    color: var(--mm-panel-fg, var(--glpi-mainmenu-fg));
+    overflow-y: auto;
+}
+
+/* Logo at the top of the column (wide windows; GLPI's logo unless another one or none is chosen in
+   the appearance) */
+.mm-side-panel-brand {
+    padding: 1rem 1.5rem 0.25rem;
+}
+
+/* GLPI's button "Find menu", copied into the extra menu */
+.mm-side-panel .mm-side-panel-find {
+    display: flex;
+    align-items: center;
+    margin: 0.75rem 1.5rem 0;
+    padding: 3px;
+    border: 0;
+    color: inherit;
+    /* As GLPI's button in its menu */
+    font-size: 1em;
+    font-weight: 400;
+}
+
+/* Size of GLPI's logo (100 × 55 px, class "glpi-logo"), centred */
+.mm-side-panel .mm-side-panel-logo {
+    display: block;
+    margin: 0 auto;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: contain;
+}
+
+.mm-side-panel-menu {
+    display: block;
+    margin: 0;
+    padding: 0.75rem 0;
+    list-style: none;
+}
+
+.mm-side-panel-menu > .nav-item > .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.5rem 1.5rem;
+    border: 0;
+    border-left: 3px solid transparent;
+    background: none;
+    color: color-mix(in srgb, var(--mm-panel-fg, var(--glpi-mainmenu-fg)), transparent 20%);
+    text-align: start;
+}
+
+.mm-side-panel-menu > .nav-item > .nav-link:hover {
+    color: var(--mm-panel-fg, var(--glpi-mainmenu-fg));
+}
+
+/* Open section and the section of the current page, like in GLPI's menu */
+.mm-side-panel-menu > .nav-item > .nav-link.show,
+.mm-side-panel-menu > .nav-item.active > .nav-link {
+    border-left-color: color-mix(in srgb, var(--tblr-primary), transparent 70%);
+    color: color-mix(in srgb, var(--tblr-primary), transparent 10%);
+    font-weight: bold;
+}
+
+.mm-side-panel-menu > .nav-item > .dropdown-toggle::after {
+    margin-inline-start: auto;
+}
+
+.mm-side-panel-menu .dropdown-menu {
+    display: none;
+    position: static;
+    float: none;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background-color: rgba(0, 0, 0, 0.1);
+    color: inherit;
+}
+
+.mm-side-panel-menu .dropdown-menu.show {
+    display: block;
+}
+
+.mm-side-panel-menu .dropdown-header {
+    display: none;
+}
+
+.mm-side-panel-menu .dropdown-menu-columns,
+.mm-side-panel-menu .dropdown-menu-column {
+    display: block;
+}
+
+.mm-side-panel-menu .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 1.5rem 0.4rem 2.25rem;
+    border-left: 3px solid rgba(0, 0, 0, 0.5);
+    color: inherit;
+    white-space: normal;
+}
+
+.mm-side-panel-menu .dropdown-item:hover,
+.mm-side-panel-menu .dropdown-item:focus {
+    background-color: rgba(0, 0, 0, 0.2);
+    border-left-color: var(--tblr-primary);
+    color: var(--tblr-primary);
+}
+
+.mm-side-panel-menu .dropdown-item.active {
+    background-color: rgba(0, 0, 0, 0.1);
+    border-left-color: color-mix(in srgb, var(--tblr-primary), transparent 30%);
+    font-weight: bold;
+}
+
+/* Wide windows: the panel as a column, the page and its header make room for it */
+@media (min-width: 1400px) {
+    /* ul.navbar-nav[id^="menu_"] = GLPI's main menu; its sections shown in the panel are hidden */
+    body.vertical-layout ul.navbar-nav[id^="menu_"] > li.nav-item:has(> .nav-link > i.mm-panel) {
+        display: none !important;
+    }
+
+    body.vertical-layout .mm-side-panel {
+        display: block;
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        inset-inline-end: 0;
+        z-index: 1030;
+        width: 15rem;
+        /* The thin border line on the side of the page */
+        box-shadow: inset calc(1 * var(--tblr-navbar-border-width, 1px)) 0 0 0 var(--tblr-navbar-border-color, rgba(0, 0, 0, 0.1));
+    }
+
+    /* The same place on every page: the column is fixed at the right edge of the window, which for
+       the browser ends left of a shown scrollbar but at the very edge of the window when the page
+       is too short to scroll – "scrollbar-gutter: stable" (menumanager.css) keeps the room of the
+       scrollbar for the page, not for fixed elements. So the column (and its stand-in below) sat
+       a scrollbar width (e.g. 10 px) further right on short pages such as the home page. With a
+       scrollbar always shown (empty on short pages) the edge is the same everywhere. While a
+       dialog or offcanvas of Bootstrap is open (class "modal-open", or its "overflow: hidden" in
+       the style attribute of <body>), <html> must not scroll either, or the page behind it could
+       be scrolled: then hidden, as Bootstrap does for <body>. */
+    html:has(> body.vertical-layout ul.navbar-nav[id^="menu_"] i.mm-panel) {
+        overflow-y: scroll;
+    }
+
+    html:has(> body.vertical-layout:is(.modal-open, [style*="overflow: hidden"]) ul.navbar-nav[id^="menu_"] i.mm-panel) {
+        overflow-y: hidden;
+    }
+
+    /* Room for the panel, also before panel.js has built it (:has = there are such sections) */
+    body.vertical-layout:has(ul.navbar-nav[id^="menu_"] i.mm-panel) .page > .page-wrapper,
+    body.vertical-layout:has(ul.navbar-nav[id^="menu_"] i.mm-panel) .page > header.navbar,
+    body.vertical-layout:has(ul.navbar-nav[id^="menu_"] i.mm-panel) .page > .mm-header:not(.mm-header-full) {
+        margin-inline-end: 15rem;
+    }
+
+    /* Stand-in for the column until panel.js has built it: GLPI loads the scripts of plugins at the
+       end of the page, so the browser may paint the page before (on slow pages for a few hundred
+       milliseconds). Without it the room kept above stood empty in the colour of the page and the
+       column "blinked" in on every page; now the column is there from the first paint in its
+       colour, width (folded: 70 px, below) and line, and only its entries appear when it is built.
+       ".page::after" because nothing of the plugin is in the page yet; gone once panel.js has
+       marked <body> with "mm-has-side-panel". The stylesheet of the appearance gives it the own
+       colour, the background image and the side of the extra menu too
+       (Appearance::PANEL_PLACEHOLDER), the one of the hiding menus hides it (autohide.css). */
+    body.vertical-layout:not(.mm-has-side-panel):has(ul.navbar-nav[id^="menu_"] i.mm-panel) > .page::after {
+        content: "";
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        inset-inline-end: 0;
+        z-index: 1030;
+        width: 15rem;
+        background-color: var(--mm-panel-bg, var(--glpi-mainmenu-bg));
+        box-shadow: inset calc(1 * var(--tblr-navbar-border-width, 1px)) 0 0 0 var(--tblr-navbar-border-color, rgba(0, 0, 0, 0.1));
+        pointer-events: none;
+    }
+
+    body.vertical-layout:not(.mm-has-side-panel):has(ul.navbar-nav[id^="menu_"] i.mm-panel-folded) > .page::after {
+        width: 70px;
+    }
+
+    /* Column with the button "Collapse menu" at its bottom. Folding and unfolding are animated as
+       in GLPI's menu: the width of the column and the margin of the page change over GLPI's
+       animation time (--animate-duration); both margins, as GLPI's menu may be on either side */
+    body.vertical-layout .mm-side-panel {
+        display: flex;
+        flex-direction: column;
+        transition: width var(--animate-duration);
+    }
+
+    body.vertical-layout .page > .page-wrapper,
+    body.vertical-layout .page > header.navbar,
+    body.vertical-layout .page > .mm-header:not(.mm-header-full) {
+        transition: margin-inline-start var(--animate-duration), margin-inline-end var(--animate-duration);
+    }
+
+    /* Header over the whole width (option "full"): the column starts below it (menumanager.js) */
+    body.vertical-layout.mm-has-header-full .mm-side-panel {
+        top: var(--mm-header-side, 0px);
+    }
+
+    body.vertical-layout.mm-has-footer-full .mm-side-panel {
+        bottom: var(--mm-footer-side, 0px);
+    }
+
+    .mm-side-panel-menu {
+        flex: 1 0 auto;
+    }
+
+    body.vertical-layout .mm-side-panel-brand {
+        display: block;
+    }
+
+    /* Row at the bottom: the symbol of the editor and "Collapse menu"; folded, one below the other.
+       Space below as under GLPI's button (its own 0.5rem and 1rem of the paragraph around it) */
+    body.vertical-layout .mm-side-panel-foot {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.25rem;
+        margin: 0.5rem auto 1.5rem;
+    }
+
+    /* Folded: the symbol above the arrow, so the arrow stays where it was clicked (to unfold again) */
+    .mm-side-panel.mm-folded .mm-side-panel-foot {
+        flex-direction: column;
+    }
+
+    /* The symbol is added only once menumanager.js has run (panel.js, addEditorLink()): for users
+       who get it (meta "menumanager-editor" in the <head>, see menumanager.css) the row is laid out
+       for it from the start, so "Collapse menu" does not move. Over the whole width of the column
+       ("stretch" instead of the auto margins, which made the row as wide as its contents), three
+       columns "1fr auto 1fr": the button stays centred in the middle one, the symbol before it.
+       Folded: one column, the symbol's row above the arrow keeps its height (21 px) while empty */
+    html:has(meta[name="menumanager-editor"]) body.vertical-layout .mm-side-panel-foot {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-self: stretch;
+        margin-inline: 0;
+    }
+
+    html:has(meta[name="menumanager-editor"]) body.vertical-layout .mm-side-panel-foot > .mm-side-panel-fold {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    html:has(meta[name="menumanager-editor"]) body.vertical-layout .mm-side-panel-foot > .mm-editor-link {
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: end;
+    }
+
+    html:has(meta[name="menumanager-editor"]) body.vertical-layout .mm-side-panel.mm-folded .mm-side-panel-foot {
+        grid-template-columns: auto;
+        grid-template-rows: minmax(1.3125rem, auto) auto;
+        justify-content: center;
+    }
+
+    html:has(meta[name="menumanager-editor"]) body.vertical-layout .mm-side-panel.mm-folded .mm-side-panel-foot > .mm-side-panel-fold {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    html:has(meta[name="menumanager-editor"]) body.vertical-layout .mm-side-panel.mm-folded .mm-side-panel-foot > .mm-editor-link {
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: center;
+    }
+
+    .mm-side-panel-foot > .mm-editor-link {
+        color: inherit;
+    }
+
+    /* Mirror image of GLPI's button: there the arrow is before the text (menu on the left), here –
+       column on the right – after it (the stylesheet of the appearance turns it back on the left) */
+    body.vertical-layout .mm-side-panel-fold {
+        display: flex;
+        flex-direction: row-reverse;
+        align-items: center;
+        justify-content: center;
+        color: inherit;
+    }
+
+    /* Double arrow as in GLPI's button "Collapse menu" (its ::before: Font Awesome "angles", same
+       size and spacing), pointing to where the column goes: right when open, left when folded
+       (the stylesheet of the appearance mirrors it when the column is on the left) */
+    .mm-side-panel-fold-icon {
+        display: inline-block;
+        padding-left: 3px;
+        vertical-align: middle;
+        font: var(--fa-font-solid);
+        font-size: 1.3333em;
+        font-style: normal;
+        line-height: 0.75em;
+    }
+
+    .mm-side-panel-fold-icon::before {
+        content: "\f101";
+    }
+
+    .mm-side-panel.mm-folded .mm-side-panel-fold-icon::before {
+        content: "\f100";
+    }
+
+    /* Folded (as GLPI's folded menu): 70 px, only the icons; the entries of a section open next to
+       the column when the mouse is on it (or after a click) */
+    body.vertical-layout:has(ul.navbar-nav[id^="menu_"] i.mm-panel-folded) .page > .page-wrapper,
+    body.vertical-layout:has(ul.navbar-nav[id^="menu_"] i.mm-panel-folded) .page > header.navbar,
+    body.vertical-layout:has(ul.navbar-nav[id^="menu_"] i.mm-panel-folded) .page > .mm-header:not(.mm-header-full) {
+        margin-inline-end: 70px;
+    }
+
+    body.vertical-layout .mm-side-panel.mm-folded {
+        width: 70px;
+        overflow: visible;
+    }
+
+    .mm-side-panel.mm-folded .menu-label,
+    .mm-side-panel.mm-folded .mm-side-panel-find .menu-label,
+    .mm-side-panel.mm-folded .mm-side-panel-menu > .nav-item > .dropdown-toggle::after {
+        display: none !important;
+    }
+
+    /* Folded: the logo smaller, as in GLPI's folded menu – GLPI's logo as its "G" (the variant of
+       the palette here; the stylesheet of the appearance sets the one for an own colour), an own
+       logo scaled down */
+    .mm-side-panel.mm-folded .mm-side-panel-brand {
+        padding: 1rem 0 0.25rem;
+    }
+
+    .mm-side-panel.mm-folded .mm-side-panel-logo.glpi-logo {
+        width: 50px;
+        height: 40px;
+        background-image: var(--mm-logo-reduced, var(--glpi-logo-reduced));
+        background-size: contain;
+    }
+
+    .mm-side-panel.mm-folded .mm-side-panel-menu > .nav-item {
+        position: relative;
+    }
+
+    .mm-side-panel.mm-folded .mm-side-panel-find {
+        justify-content: center;
+        margin-inline: auto;
+    }
+
+    .mm-side-panel.mm-folded .mm-side-panel-menu > .nav-item > .nav-link {
+        justify-content: center;
+        padding: 0.58rem 0;
+    }
+
+    /* Opens next to the folded column, towards the page: "inset-inline-end" is the right side in
+       left-to-right pages (column on the right) and the left side in right-to-left ones (column on the
+       left there) */
+    .mm-side-panel.mm-folded .mm-side-panel-menu .dropdown-menu {
+        position: absolute;
+        top: 0;
+        inset-inline-end: 100%;
+        z-index: 1060;
+        min-width: 14rem;
+        /* Colours (Appearance::flyoutCss()): the ones of the extra menu by default, "like GLPI"
+           (swapped) or an own colour – --mm-panel-flyout-bg / --mm-panel-flyout-fg */
+        background-color: var(--mm-panel-flyout-bg, var(--mm-panel-bg, var(--glpi-mainmenu-bg)));
+        color: var(--mm-panel-flyout-fg, var(--mm-panel-fg, var(--glpi-mainmenu-fg)));
+        border: 1px solid color-mix(in srgb, var(--mm-panel-flyout-fg, var(--mm-panel-fg, var(--glpi-mainmenu-fg))), transparent 75%);
+        box-shadow: color-mix(in srgb, var(--tblr-body-color), transparent 84%) 0 2px 16px 0;
+    }
+
+    .mm-side-panel.mm-folded .mm-side-panel-menu .dropdown-menu .dropdown-item {
+        border-left-color: transparent;
+    }
+
+    .mm-side-panel.mm-folded .mm-side-panel-menu .dropdown-menu .dropdown-item:hover,
+    .mm-side-panel.mm-folded .mm-side-panel-menu .dropdown-menu .dropdown-item:focus {
+        background-color: color-mix(in srgb, currentColor, transparent 88%);
+        border-left-color: var(--tblr-primary);
+        color: inherit;
+    }
+
+    .mm-side-panel.mm-folded .mm-side-panel-menu .dropdown-menu .dropdown-item.active {
+        background-color: color-mix(in srgb, currentColor, transparent 82%);
+        border-left-color: var(--tblr-primary);
+    }
+
+    .mm-side-panel.mm-folded .mm-side-panel-menu > .nav-item:hover > .dropdown-menu {
+        display: block;
+    }
+
+    .mm-side-panel.mm-folded .mm-side-panel-menu .dropdown-header {
+        display: block;
+        color: inherit;
+        opacity: 0.7;
+    }
+
+    .mm-side-panel.mm-folded .mm-side-panel-menu .dropdown-item {
+        padding-inline-start: 1rem;
+    }
+}
+
+/* Narrow windows (GLPI's menu behind its button): own button, the panel opens from the bottom */
+@media (max-width: 991.98px) {
+    body.vertical-layout ul.navbar-nav[id^="menu_"] > li.nav-item:has(> .nav-link > i.mm-panel) {
+        display: none !important;
+    }
+
+    /* The group of the user menu with the button of the panel left of it, side by side */
+    body.vertical-layout .sidebar > .container-fluid > .d-lg-none:has(> .mm-side-panel-toggle) {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+    /* Room for the button (2rem, the width of GLPI's menu button, and the gap) before panel.js has
+       added it, so the user menu and the logo do not move when it appears */
+    body.vertical-layout:has(ul.navbar-nav[id^="menu_"] i.mm-panel) .sidebar > .container-fluid > .d-lg-none:not(:has(> .mm-side-panel-toggle)) {
+        padding-inline-start: calc(2rem + 0.25rem);
+    }
+
+    /* Looks like GLPI's menu button (class "navbar-toggler") */
+    body.vertical-layout .mm-side-panel-brand {
+        display: none !important;
+    }
+
+    body.vertical-layout .mm-side-panel-toggle {
+        display: inline-block;
+        order: -1;
+        width: 2rem;
+    }
+
+    body.vertical-layout .mm-side-panel {
+        display: block;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 1045;
+        max-height: 75vh;
+        border-radius: 0.75rem 0.75rem 0 0;
+        box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.25);
+        transform: translateY(100%);
+        visibility: hidden;
+        transition: transform 0.25s ease, visibility 0s linear 0.25s;
+    }
+
+    body.vertical-layout .mm-side-panel.mm-open {
+        transform: none;
+        visibility: visible;
+        transition: transform 0.25s ease;
+    }
+
+    /* Its row at the bottom (only the symbol of the editor: no "Collapse menu" in narrow windows):
+       centred, as the symbol at the end of GLPI's menu (menumanager.css, .mm-collapse-row) */
+    body.vertical-layout .mm-side-panel-foot {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 0.5rem;
+    }
+
+    body.vertical-layout .mm-side-panel-foot > .mm-editor-link {
+        color: inherit;
+    }
+
+    body.vertical-layout .mm-side-panel-backdrop.mm-open {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 1044;
+        background-color: rgba(0, 0, 0, 0.35);
+    }
+}

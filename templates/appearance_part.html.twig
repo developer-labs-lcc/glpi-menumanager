@@ -1,0 +1,290 @@
+{#
+ # Menu Manager – rename, hide, move and add entries of the GLPI main menu.
+ #
+ # Appearance of one menu in the settings (see Appearance): logo, background colour, background
+ # image, font size, buttons "Find menu" and "Collapse menu".
+ # Included twice by config.html.twig: for GLPI's menu (prefix "a", ids "mm-a-…") and for the extra
+ # menu (prefix "p", ids "mm-p-…"), the user menu ("u") and the footer ("f"); editor.js fills them
+ # from the appearance of the layout chosen in the editor and puts the changes into it (saved with
+ # the layout). Each part has its own switch "Own appearance for this layout" (data-mm-appearance-part:
+ # "glpi", "user", "panel", "header", "footer", see Appearance::PARTS): off, the fields of this part
+ # are hidden (it takes the appearance of the next level, named below the switch); the other parts
+ # stay as they are.
+ #
+ # The fields that need explaining have a "?" (help_button.html.twig) to their section of the help
+ # (help.html.twig, chapter "appearance": "appearance-own", "-logo", "-like", "-image", …).
+ #
+ # Variables: prefix ("a" or "p"), part_id (id of the block), title, help (section of the help about the tab),
+ # colour_off (hint below the background colour), font_default (label of "no own font size"),
+ # font_sizes, like_glpi (extra menu: logo, colour and image can be taken from GLPI's menu – radio
+ # buttons "Like GLPI's menu" instead of the switches), side (GLPI's menu: its position, left or
+ # right), user_menu (the user menu: only background colour,
+ # background image and font size, each also "Like GLPI's menu" and – while the extra menu is on,
+ # see editor.js – "Like the extra menu" (class mm-u-panel-only); the colour also "GLPI's colour"),
+ # footer (with user_menu: the footer – "Grey (default)" instead of GLPI's white, its height, and
+ # colour, image and font size also "Like the user menu"), header (with footer: the header – "Light
+ # (GLPI)" like the user menu and its own limits of the height), pro_feature (the whole part belongs
+ # to a Pro function, e.g. "header" or "panel": its badge after the title, and editor.js locks all
+ # of its fields while the Pro functions are switched off – "data-mm-pro-part" with
+ # "data-mm-pro-whole").
+ #
+ # @link      https://developer-labs.com/en/glpi-development/
+ # @copyright Developer Labs LLC
+ # @license   GPL-3.0-or-later – see LICENSE
+ # @version   0.9.0
+ # @created   2026-10-25
+ #}
+{# The "?" buttons next to the labels: they open the help at the section about the field #}
+{% import '@menumanager/help_button.html.twig' as mmhelp %}
+{# The badges "PRO" of the own logo and the background images (Pro functions, see Pro; "pro" comes from config.html.twig) #}
+{% import '@menumanager/pro_badge.html.twig' as mmpro %}
+{# The part of the appearance this tab sets (Appearance::PARTS) #}
+{% set appearance_part = {a: 'glpi', u: 'user', p: 'panel', h: 'header', f: 'footer'}[prefix] %}
+<div id="{{ part_id }}"{% if pro_feature|default('') %} data-mm-pro-part="{{ pro_feature }}" data-mm-pro-whole="1"{% endif %}>
+    {# The "?" of the tab first (the tests find it as the first "?" of the part) #}
+    <h3 class="h4 mb-1">{{ title }}{{ mmhelp.button(help, title) }}{% if pro_feature|default('') %}{{ mmpro.badge(pro|default(null), pro_feature) }}{% endif %}</h3>
+    {# Own appearance of the layout, or the one it inherits (editor.js, "mm-own-appearance") #}
+    <div class="mb-3">
+        <div class="form-check form-switch">
+            <input class="form-check-input mm-own-appearance" type="checkbox" id="mm-{{ prefix }}-own" data-mm-appearance-part="{{ appearance_part }}">
+            <label class="form-check-label" for="mm-{{ prefix }}-own">{{ __('Own appearance for this layout', 'menumanager') }}</label>
+            {{- mmhelp.button('appearance-own', __('Own appearance for this layout', 'menumanager')) }}
+        </div>
+        <div class="form-hint mm-appearance-source" id="mm-{{ prefix }}-source" data-mm-appearance-part="{{ appearance_part }}"></div>
+        {# The own values of a part switched off are kept (editor.js keptValuesOf(), Appearance::sanitize()) #}
+        <div class="form-hint">{{ __('Switched off, your settings are kept and come back when it is switched on again', 'menumanager') }}</div>
+    </div>
+    <fieldset class="mm-appearance-fields border-0 p-0 m-0" data-mm-appearance-part="{{ appearance_part }}">
+    {# The user menu has no logo. An own logo is a Pro function (GLPI's logo, none and "Like GLPI's
+       menu" are free): while the Pro functions are switched off editor.js locks the choice "Own logo",
+       or the whole logo while an own one is shown (lockProLogo(), "data-mm-pro-part") #}
+    {% if not user_menu|default(false) %}
+    <fieldset class="mb-3" data-mm-pro-part="logo">
+        <legend class="form-label">{{ __('Logo', 'menumanager') }}{{ mmhelp.button('appearance-logo', __('Logo', 'menumanager')) }}</legend>
+        {% set logo_modes = {
+            default: __('Logo of GLPI', 'menumanager'),
+            hidden: __('No logo', 'menumanager'),
+            custom: __('Own logo', 'menumanager'),
+        } %}
+        {% if like_glpi|default(false) %}
+            {% set logo_modes = {glpi: __('Like GLPI\'s menu', 'menumanager')}|merge(logo_modes) %}
+        {% endif %}
+        {% for value, label in logo_modes %}
+            <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" name="mm-{{ prefix }}-logo" id="mm-{{ prefix }}-logo-{{ value }}" value="{{ value }}">
+                <label class="form-check-label" for="mm-{{ prefix }}-logo-{{ value }}">{{ label }}</label>
+                {#- Only "Own logo" is a Pro function: its badge right after it, on the same line -#}
+                {%- if value == 'custom' %}{{ mmpro.badge(pro|default(null), 'logo') }}{% endif %}
+            </div>
+        {% endfor %}
+        <div class="mt-2" id="mm-{{ prefix }}-logo-part">
+            <div class="mm-logo-preview mb-2" id="mm-{{ prefix }}-logo-preview-box">
+                <img id="mm-{{ prefix }}-logo-preview" alt="{{ __('Own logo', 'menumanager') }}">
+            </div>
+            <input type="file" class="form-control" id="mm-{{ prefix }}-logo-file" accept="image/png,.png">
+            <div class="form-hint">{{ __('PNG only, at most 2 MB. Its background must be transparent or have the background colour of the menu (shown behind the preview); with a background image in the menu it must be transparent. Larger images are scaled down.', 'menumanager') }}</div>
+        </div>
+    </fieldset>
+    {% endif %}
+    <div class="mb-3">
+        {# The "?" only where "Like …" choices are offered (they need explaining, an own colour does not) #}
+        <label class="form-label" for="mm-{{ prefix }}-bg">{{ __('Background colour', 'menumanager') }}
+            {%- if like_glpi|default(false) or user_menu|default(false) %}{{ mmhelp.button('appearance-like', __('Background colour', 'menumanager')) }}{% endif %}</label>
+        <div class="d-flex align-items-center gap-2">
+            {% if like_glpi|default(false) or user_menu|default(false) %}
+                {# "Own colour" is a radio button here; editor.js reads it like the switch #}
+                {% if user_menu|default(false) %}
+                    <div class="form-check form-check-inline mb-0">
+                        <input class="form-check-input" type="radio" name="mm-{{ prefix }}-bg-mode" id="mm-{{ prefix }}-bg-white" value="white">
+                        <label class="form-check-label" for="mm-{{ prefix }}-bg-white">{{ header|default(false) ? __('Light (GLPI)', 'menumanager') : (footer|default(false) ? __('Grey (default)', 'menumanager') : __('Light (GLPI)', 'menumanager')) }}</label>
+                    </div>
+                {% endif %}
+                <div class="form-check form-check-inline mb-0">
+                    <input class="form-check-input" type="radio" name="mm-{{ prefix }}-bg-mode" id="mm-{{ prefix }}-bg-glpi" value="glpi">
+                    <label class="form-check-label" for="mm-{{ prefix }}-bg-glpi">{{ __('Like GLPI\'s menu', 'menumanager') }}</label>
+                </div>
+                {% if user_menu|default(false) %}
+                    <div class="form-check form-check-inline mb-0 mm-u-panel-only">
+                        <input class="form-check-input" type="radio" name="mm-{{ prefix }}-bg-mode" id="mm-{{ prefix }}-bg-panel" value="panel">
+                        <label class="form-check-label" for="mm-{{ prefix }}-bg-panel">{{ __('Like the extra menu', 'menumanager') }}</label>
+                    </div>
+                {% endif %}
+                {# The footer: also the colour of the user menu #}
+                {% if footer|default(false) %}
+                    <div class="form-check form-check-inline mb-0">
+                        <input class="form-check-input" type="radio" name="mm-{{ prefix }}-bg-mode" id="mm-{{ prefix }}-bg-user" value="user">
+                        <label class="form-check-label" for="mm-{{ prefix }}-bg-user">{{ __('Like the user menu', 'menumanager') }}</label>
+                    </div>
+                {% endif %}
+                <div class="form-check form-check-inline mb-0 me-0">
+                    <input class="form-check-input" type="radio" name="mm-{{ prefix }}-bg-mode" id="mm-{{ prefix }}-bg-own" value="own">
+                    <label class="form-check-label" for="mm-{{ prefix }}-bg-own">{{ __('Own colour', 'menumanager') }}</label>
+                </div>
+            {% else %}
+                <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" id="mm-{{ prefix }}-bg-own">
+                    <label class="form-check-label" for="mm-{{ prefix }}-bg-own">{{ __('Own colour', 'menumanager') }}</label>
+                </div>
+            {% endif %}
+            <input type="color" class="form-control form-control-color" id="mm-{{ prefix }}-bg" title="{{ __('Background colour', 'menumanager') }}">
+        </div>
+        <div class="form-hint">{{ colour_off }}</div>
+    </div>
+    {# (locked by editor.js while the Pro functions are switched off: "data-mm-pro-part") #}
+    <fieldset class="mb-3" data-mm-pro-part="appearance">
+        <legend class="form-label">{{ __('Background image', 'menumanager') }}{{ mmhelp.button('appearance-image', __('Background image', 'menumanager')) }}{{ mmpro.badge(pro|default(null), 'appearance') }}</legend>
+        {% if like_glpi|default(false) or user_menu|default(false) %}
+            {# The image of GLPI's menu, an own one ("…-bgimg-own", read like the switch) or none #}
+            {% set image_modes = {glpi: {value: 'glpi', label: __('Like GLPI\'s menu', 'menumanager')}} %}
+            {% if user_menu|default(false) %}
+                {% set image_modes = image_modes|merge({panel: {value: 'panel', label: __('Like the extra menu', 'menumanager')}}) %}
+            {% endif %}
+            {% if footer|default(false) %}
+                {% set image_modes = image_modes|merge({user: {value: 'user', label: __('Like the user menu', 'menumanager')}}) %}
+            {% endif %}
+            {% set image_modes = image_modes|merge({own: {value: 'custom', label: __('Own background image', 'menumanager')}, none: {value: 'none', label: __('No background image', 'menumanager')}}) %}
+            {% for id, mode in image_modes %}
+                <div class="form-check form-check-inline{{ id == 'panel' ? ' mm-u-panel-only' : '' }}">
+                    <input class="form-check-input" type="radio" name="mm-{{ prefix }}-bgimg" id="mm-{{ prefix }}-bgimg-{{ id }}" value="{{ mode.value }}">
+                    <label class="form-check-label" for="mm-{{ prefix }}-bgimg-{{ id }}">{{ mode.label }}</label>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="mm-{{ prefix }}-bgimg-own">
+                <label class="form-check-label" for="mm-{{ prefix }}-bgimg-own">{{ __('Own background image', 'menumanager') }}</label>
+            </div>
+        {% endif %}
+        <div class="mt-2" id="mm-{{ prefix }}-bgimg-part">
+            {# The image with the veil of the menu colour over it, as in the menu (editor.js) #}
+            <div class="mm-bgimg-preview mb-2" id="mm-{{ prefix }}-bgimg-preview" role="img" aria-label="{{ __('Background image', 'menumanager') }}"></div>
+            {# File and veil only for an own image (an image of GLPI's menu comes with its veil) #}
+            <div id="mm-{{ prefix }}-bgimg-own-part">
+                <input type="file" class="form-control" id="mm-{{ prefix }}-bgimg-file" accept="image/png,image/jpeg,.png,.jpg,.jpeg">
+                <div class="form-hint">{{ __('PNG or JPEG, at most 5 MB. The image covers the whole menu; larger images are scaled down.', 'menumanager') }}</div>
+                <label class="form-label mt-2" for="mm-{{ prefix }}-bgimg-veil">{{ __('Overlay on the image', 'menumanager') }}</label>
+                <select class="form-select w-auto" id="mm-{{ prefix }}-bgimg-veil">
+                    {% for veil in [0, 25, 50, 75] %}
+                        <option value="{{ veil }}">{{ veil == 0 ? __('None', 'menumanager') : veil ~ ' %' }}</option>
+                    {% endfor %}
+                </select>
+                <div class="form-hint">{{ __('A semi-transparent layer in the colour of the menu (usually dark) over the image. It keeps the text readable, e.g. light text on a light image.', 'menumanager') }}</div>
+            </div>
+        </div>
+    </fieldset>
+    {# Not for the user menu: menus next to the folded menu, "Find menu", "Collapse menu" #}
+    {% if not user_menu|default(false) %}
+    {# Colour of the menus shown next to the folded menu (see Appearance::flyoutCss()) #}
+    <fieldset class="mb-3">
+        <legend class="form-label">{{ __('Menus shown next to the folded menu', 'menumanager') }}{{ mmhelp.button('appearance-flyout', __('Menus shown next to the folded menu', 'menumanager')) }}</legend>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            {% for value, label in {menu: __('Colour of the menu', 'menumanager'), glpi: __('Like GLPI', 'menumanager'), custom: __('Own colour', 'menumanager')} %}
+                <div class="form-check form-check-inline mb-0">
+                    <input class="form-check-input" type="radio" name="mm-{{ prefix }}-flyout" id="mm-{{ prefix }}-flyout-{{ value }}" value="{{ value }}">
+                    <label class="form-check-label" for="mm-{{ prefix }}-flyout-{{ value }}">{{ label }}</label>
+                </div>
+            {% endfor %}
+            <input type="color" class="form-control form-control-color" id="mm-{{ prefix }}-flyout-color" title="{{ __('Own colour', 'menumanager') }}">
+        </div>
+        <div class="form-hint">{{ __('The entries of a section, shown next to the menu while it is folded. "Like GLPI": light, in the colours of the menu swapped.', 'menumanager') }}</div>
+    </fieldset>
+    {% endif %}
+    <div>
+        <label class="form-label" for="mm-{{ prefix }}-font">{{ __('Font size of the menu entries', 'menumanager') }}</label>
+        <select class="form-select w-auto" id="mm-{{ prefix }}-font">
+            <option value="0">{{ font_default }}</option>
+            {% if user_menu|default(false) %}
+                {# -1: the font size of GLPI's menu (Appearance::FONT_LIKE_GLPI) #}
+                <option value="-1">{{ __('Like GLPI\'s menu', 'menumanager') }}</option>
+                {# -2: the font size of the extra menu (Appearance::FONT_LIKE_PANEL) #}
+                <option value="-2" class="mm-u-panel-only">{{ __('Like the extra menu', 'menumanager') }}</option>
+            {% endif %}
+            {% if footer|default(false) %}
+                {# -3: the font size of the user menu (Appearance::FONT_LIKE_USER) #}
+                <option value="-3">{{ __('Like the user menu', 'menumanager') }}</option>
+            {% endif %}
+            {% for size in font_sizes %}
+                <option value="{{ size }}">{{ size }} px</option>
+            {% endfor %}
+        </select>
+    </div>
+    {# The footer and the header: their height (Appearance::FOOTER_HEIGHT_MIN … FOOTER_HEIGHT_MAX,
+       HEADER_HEIGHT_MIN … HEADER_HEIGHT_MAX) #}
+    {% if footer|default(false) %}
+    <div class="mt-3">
+        {% set height_label = header|default(false) ? __('Height of the header', 'menumanager') : __('Height of the footer', 'menumanager') %}
+        <label class="form-label" for="mm-{{ prefix }}-height">{{ height_label }}{{ mmhelp.button('appearance-height', height_label) }}</label>
+        <div class="input-group w-auto mm-height-group">
+            <input type="number" class="form-control" id="mm-{{ prefix }}-height" min="{{ header|default(false) ? 32 : 24 }}" max="64" step="1">
+            <span class="input-group-text">px</span>
+        </div>
+        {% if header|default(false) %}
+            <div class="form-hint">{{ __('From 32 to 64 pixels (default 48). Links that do not fit side by side wrap to a second line; the header then grows automatically.', 'menumanager') }}</div>
+        {% else %}
+            <div class="form-hint">{{ __('From 24 to 64 pixels (default 40). Links that do not fit side by side wrap to a second line; the footer then grows automatically.', 'menumanager') }}</div>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% if not user_menu|default(false) %}
+    <div class="mt-3">
+        <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="mm-{{ prefix }}-find">
+            <label class="form-check-label" for="mm-{{ prefix }}-find">{{ __('Show "Find menu"', 'menumanager') }}</label>
+            {{- mmhelp.button('appearance-buttons', __('Show "Find menu"', 'menumanager')) }}
+        </div>
+        <div class="form-hint">{{ __('The menu search also opens with Ctrl+Alt+G (Mac: Option+Command+G) when the button is hidden.', 'menumanager') }}</div>
+    </div>
+    <div class="mt-3">
+        <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="mm-{{ prefix }}-collapse">
+            <label class="form-check-label" for="mm-{{ prefix }}-collapse">{{ __('Show "Collapse menu"', 'menumanager') }}</label>
+            {{- mmhelp.button('appearance-buttons', __('Show "Collapse menu"', 'menumanager')) }}
+        </div>
+        {# "Personal" links to that tab (editor.js, data-mm-tab); the text is escaped before the link is put in #}
+        {% set personal_link = '<a href="#" data-mm-tab="mm-settings-tab-options">' ~ __('Personal', 'menumanager')|e ~ '</a>' %}
+        <div class="form-hint">{{ (__('Only the button is hidden: the menu keeps its state. With "Collapse and expand the menus together" (tab %s), the button of the other menu folds and unfolds both.', 'menumanager')|e)|format(personal_link)|raw }}</div>
+    </div>
+    {% endif %}
+    {# Scrollbars of this part (Appearance::SCROLL_PARTS, editor.js scrollFields()): automatic (from its
+       colours) or own colours for the thumb and the track, and narrow ones. Free, no Pro function #}
+    <fieldset class="mt-3 mm-scroll-part">
+        <legend class="form-label">{{ __('Scrollbars', 'menumanager') }}{{ mmhelp.button('appearance-scroll', __('Scrollbars', 'menumanager')) }}</legend>
+        {% for value, label in {auto: __('Automatic', 'menumanager'), custom: __('Own colours', 'menumanager')} %}
+            <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" name="mm-{{ prefix }}-scroll" id="mm-{{ prefix }}-scroll-{{ value }}" value="{{ value }}">
+                <label class="form-check-label" for="mm-{{ prefix }}-scroll-{{ value }}">{{ label }}</label>
+            </div>
+        {% endfor %}
+        <div class="d-flex flex-wrap align-items-center gap-3 mt-2 mm-scroll-colours" id="mm-{{ prefix }}-scroll-colours">
+            <label class="d-flex align-items-center gap-2 mb-0" for="mm-{{ prefix }}-scroll-thumb">
+                <input type="color" class="form-control form-control-color" id="mm-{{ prefix }}-scroll-thumb" value="#8a94a6">{{ __('Bar', 'menumanager') }}
+            </label>
+            <label class="d-flex align-items-center gap-2 mb-0" for="mm-{{ prefix }}-scroll-track">
+                <input type="color" class="form-control form-control-color" id="mm-{{ prefix }}-scroll-track" value="#ffffff">{{ __('Track', 'menumanager') }}
+            </label>
+            <div class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" id="mm-{{ prefix }}-scroll-track-none">
+                <label class="form-check-label" for="mm-{{ prefix }}-scroll-track-none">{{ __('Transparent track', 'menumanager') }}</label>
+            </div>
+        </div>
+        <div class="form-check form-switch mt-2">
+            <input class="form-check-input" type="checkbox" id="mm-{{ prefix }}-scroll-thin">
+            <label class="form-check-label" for="mm-{{ prefix }}-scroll-thin">{{ __('Narrow scrollbars', 'menumanager') }}</label>
+        </div>
+        <div class="form-hint">{{ __('Automatic: a bar in a faded text colour of this part (lighter on dark, darker on light colours) on a transparent track', 'menumanager') }}</div>
+    </fieldset>
+    {% if side|default(false) %}
+    {# Side of GLPI's vertical menu (from 992 px wide windows, left-to-right languages) #}
+    <fieldset class="mt-3">
+        <legend class="form-label">{{ __('Position of the menu', 'menumanager') }}{{ mmhelp.button('appearance-side', __('Position of the menu', 'menumanager')) }}</legend>
+        {% for value, label in {left: __('Left (GLPI)', 'menumanager'), right: __('Right', 'menumanager')} %}
+            <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" name="mm-a-side" id="mm-a-side-{{ value }}" value="{{ value }}">
+                <label class="form-check-label" for="mm-a-side-{{ value }}">{{ label }}</label>
+            </div>
+        {% endfor %}
+        <div class="form-hint">{{ __('For the menu as a column on the side. Users who chose the menu at the top in their preferences keep it there; in narrow windows GLPI shows the menu at the top anyway.', 'menumanager') }}</div>
+    </fieldset>
+    {% endif %}
+    </fieldset>
+</div>

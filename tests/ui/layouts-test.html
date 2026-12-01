@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<!--
+  Menu Manager – rename, hide, move and add entries of the GLPI main menu.
+
+  Browser test of other page layouts of GLPI:
+  - GLPI's horizontal layout (templates/layout/parts/page_header.html.twig, body without
+    "vertical-layout"): the top bar holds GLPI's button for narrow windows, its logo, the main menu
+    and two copies of the user menu (narrow and wide windows); the breadcrumbs and the search stand
+    in a second bar. A header (menumanager.js, buildBar('header')) that asks for all parts of GLPI's
+    top bar and for hiding it must take only the wide user menu, and never hide or move GLPI's menu.
+  - Right-to-left pages (html[dir="rtl"], frame "rtl"): GLPI's menu hides to the right, the extra
+    menu to the left (autohide.css), the entries of the folded extra menu open to its right
+    (panel.css).
+  - Narrow windows (frame "narrow"): opening the extra menu puts the keyboard focus on its first
+    visible element, not on its hidden logo (panel.js).
+  - Loading a page with the extra menu as a column (frames "wide" and "widefolded"): before
+    panel.js has run, panel.css shows a stand-in of the column at its place, width (folded: 70 px)
+    and colour; panel.js (at the end of <body>, as GLPI loads it) builds the panel at once – before
+    DOMContentLoaded –, at the place of the stand-in, without a transition, and scrolls it to where
+    the previous page had it (sessionStorage).
+  - "Collapse menu" (frame "collapserow"): for users who get the symbol of the editor next to it
+    (meta "menumanager-editor"), menumanager.css keeps its room from the first paint, so the button
+    does not move when menumanager.js adds it; <html> keeps the room of its scrollbar.
+  Run by tests/ui/run.sh; results in <pre id="ui-result">.
+
+  @link      https://developer-labs.com/en/glpi-development/
+  @copyright Developer Labs LLC
+  @license   GPL-3.0-or-later – see LICENSE
+  @version   0.9.0
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Layouts test</title>
+<link rel="stylesheet" href="../../public/css/menumanager.css">
+</head>
+<body class="horizontal-layout">
+<div class="page">
+  <!-- GLPI's top bar in the horizontal layout -->
+  <header class="navbar d-print-none sticky-lg-top topbar" id="glpi-top-bar">
+    <div class="header-container container-fluid">
+      <button class="navbar-toggler" type="button" id="glpi-toggler"><span class="navbar-toggler-icon"></span></button>
+      <a href="#home" class="navbar-brand" id="glpi-brand"><span class="glpi-logo"></span></a>
+      <div class="d-lg-none" id="glpi-user-narrow"><div class="navbar-nav flex-row order-md-last user-menu"><div class="nav-item dropdown"><a href="#" class="nav-link">glpi</a></div></div></div>
+      <nav class="collapse navbar-collapse justify-content-center" id="navbar-menu">
+        <ul class="navbar-nav" id="menu_test">
+          <li class="nav-item dropdown">
+            <button type="button" class="nav-link dropdown-toggle"><i class="ti ti-settings mm-header-only mm-fs-1a2b3c4d"></i><span class="menu-label">Administration</span></button>
+            <div class="dropdown-menu"><a class="dropdown-item" href="#users"><i class="ti ti-user"></i><span>Users</span></a></div>
+          </li>
+          <li class="nav-item"><a class="nav-link" href="#tickets" id="glpi-tickets"><i class="ti ti-alert-circle"></i><span class="menu-label">Tickets</span></a></li>
+        </ul>
+      </nav>
+      <div class="ms-md-4 d-none d-lg-block" id="glpi-user-wide"><div class="navbar-nav flex-row order-md-last user-menu"><div class="nav-item dropdown"><a href="#" class="nav-link">glpi</a></div></div></div>
+    </div>
+  </header>
+  <!-- The second bar: breadcrumbs and search -->
+  <div class="navbar navbar-expand-md navbar-light secondary-bar" id="glpi-second-bar">
+    <div class="container-fluid justify-content-start">
+      <nav aria-label="breadcrumb" id="glpi-breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item">Home</li></ol></nav>
+      <div class="ms-md-auto d-none d-md-block" id="glpi-search"><form role="search"><input name="globalsearch" type="search"><button type="submit">Search</button></form></div>
+    </div>
+  </div>
+  <div class="page-wrapper"><div class="page-body">Page</div></div>
+</div>
+<!-- A header asking for everything: the section, all parts of GLPI's top bar, GLPI's top bar hidden -->
+<meta name="menumanager-header" data-label="Header" content='{"fixed":false,"align":"spread","hide_glpi":true,"search_expand":true,"items":[
+  {"kind":"section","class":"mm-fs-1a2b3c4d"},
+  {"kind":"breadcrumbs"},
+  {"kind":"search"},
+  {"kind":"usermenu"}
+]}'>
+<script src="../../public/js/menumanager.js"></script>
+
+<!-- Right-to-left page with the menus hiding at the edge and the folded extra menu (wider than the
+     extra menu needs: 1400 px, see panel.css); the stylesheets as files, with all their blocks -->
+<iframe id="rtl" width="1500" height="400" srcdoc='<!DOCTYPE html>
+<html dir="rtl" lang="ar"><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../public/css/panel.css">
+<link rel="stylesheet" href="../../public/css/autohide.css">
+<style>body { margin: 0; } .sidebar { position: fixed; top: 0; bottom: 0; right: 0; width: 15rem; }</style>
+</head><body class="vertical-layout"><div class="page">
+<aside class="navbar navbar-vertical sidebar" id="sidebar"><ul class="navbar-nav" id="menu_test"><li class="nav-item"><button type="button" class="nav-link"><i class="ti ti-settings mm-panel"></i></button></li></ul></aside>
+<aside class="mm-side-panel mm-folded" id="mm-side-panel"><ul class="navbar-nav mm-side-panel-menu"><li class="nav-item" id="panel-item"><button type="button" class="nav-link">A</button><div class="dropdown-menu show" id="flyout"><a class="dropdown-item" href="#x">Entry</a></div></li></ul></aside>
+<div class="page-wrapper">Page</div></div></body></html>'></iframe>
+
+<!-- Narrow window (GLPI's menu behind its button) with a section in the extra menu -->
+<iframe id="narrow" width="700" height="500" srcdoc='<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../public/css/panel.css">
+</head><body class="vertical-layout"><div class="page">
+<aside class="navbar navbar-vertical sidebar"><div class="container-fluid"><div class="d-lg-none"><div class="user-menu">glpi</div></div>
+<ul class="navbar-nav" id="menu_test"><li class="nav-item dropdown"><button type="button" class="nav-link dropdown-toggle"><i class="ti ti-tools mm-panel"></i><span class="menu-label">Tools</span></button><div class="dropdown-menu"><a class="dropdown-item" href="#projects">Projects</a></div></li></ul></div></aside>
+<div class="page-wrapper"><div class="page-body">Page</div></div></div>
+<script src="../../public/js/panel.js"></script></body></html>'></iframe>
+
+<!-- Narrow window with a header too long for it: its list scrolls sideways; the last link shows its
+     icon only (its hidden name, position: absolute, must not widen the page – on phones that moved
+     dialogs and the extra menu out of view) -->
+<iframe id="narrowheader" width="600" height="300" srcdoc='<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../public/css/menumanager.css">
+<meta name="menumanager-header" data-label="Header" content="{&amp;quot;fixed&amp;quot;:true,&amp;quot;align&amp;quot;:&amp;quot;spread&amp;quot;,&amp;quot;items&amp;quot;:[{&amp;quot;kind&amp;quot;:&amp;quot;link&amp;quot;,&amp;quot;title&amp;quot;:&amp;quot;Link number 1&amp;quot;,&amp;quot;icon&amp;quot;:&amp;quot;ti ti-link&amp;quot;,&amp;quot;url&amp;quot;:&amp;quot;#l1&amp;quot;,&amp;quot;blank&amp;quot;:false,&amp;quot;description&amp;quot;:&amp;quot;&amp;quot;},{&amp;quot;kind&amp;quot;:&amp;quot;link&amp;quot;,&amp;quot;title&amp;quot;:&amp;quot;Link number 2&amp;quot;,&amp;quot;icon&amp;quot;:&amp;quot;ti ti-link&amp;quot;,&amp;quot;url&amp;quot;:&amp;quot;#l2&amp;quot;,&amp;quot;blank&amp;quot;:false,&amp;quot;description&amp;quot;:&amp;quot;&amp;quot;},{&amp;quot;kind&amp;quot;:&amp;quot;link&amp;quot;,&amp;quot;title&amp;quot;:&amp;quot;Link number 3&amp;quot;,&amp;quot;icon&amp;quot;:&amp;quot;ti ti-link&amp;quot;,&amp;quot;url&amp;quot;:&amp;quot;#l3&amp;quot;,&amp;quot;blank&amp;quot;:false,&amp;quot;description&amp;quot;:&amp;quot;&amp;quot;},{&amp;quot;kind&amp;quot;:&amp;quot;link&amp;quot;,&amp;quot;title&amp;quot;:&amp;quot;Link number 4&amp;quot;,&amp;quot;icon&amp;quot;:&amp;quot;ti ti-link&amp;quot;,&amp;quot;url&amp;quot;:&amp;quot;#l4&amp;quot;,&amp;quot;blank&amp;quot;:false,&amp;quot;description&amp;quot;:&amp;quot;&amp;quot;},{&amp;quot;kind&amp;quot;:&amp;quot;link&amp;quot;,&amp;quot;title&amp;quot;:&amp;quot;Link number 5&amp;quot;,&amp;quot;icon&amp;quot;:&amp;quot;ti ti-link&amp;quot;,&amp;quot;url&amp;quot;:&amp;quot;#l5&amp;quot;,&amp;quot;blank&amp;quot;:false,&amp;quot;description&amp;quot;:&amp;quot;&amp;quot;},{&amp;quot;kind&amp;quot;:&amp;quot;link&amp;quot;,&amp;quot;title&amp;quot;:&amp;quot;Link number 6&amp;quot;,&amp;quot;icon&amp;quot;:&amp;quot;ti ti-link&amp;quot;,&amp;quot;url&amp;quot;:&amp;quot;#l6&amp;quot;,&amp;quot;blank&amp;quot;:false,&amp;quot;description&amp;quot;:&amp;quot;&amp;quot;},{&amp;quot;kind&amp;quot;:&amp;quot;link&amp;quot;,&amp;quot;title&amp;quot;:&amp;quot;Link number 7&amp;quot;,&amp;quot;icon&amp;quot;:&amp;quot;ti ti-link&amp;quot;,&amp;quot;url&amp;quot;:&amp;quot;#l7&amp;quot;,&amp;quot;blank&amp;quot;:false,&amp;quot;description&amp;quot;:&amp;quot;&amp;quot;},{&amp;quot;kind&amp;quot;:&amp;quot;link&amp;quot;,&amp;quot;title&amp;quot;:&amp;quot;Link number 8&amp;quot;,&amp;quot;icon&amp;quot;:&amp;quot;ti ti-link&amp;quot;,&amp;quot;url&amp;quot;:&amp;quot;#l8&amp;quot;,&amp;quot;blank&amp;quot;:false,&amp;quot;description&amp;quot;:&amp;quot;&amp;quot;},{&amp;quot;kind&amp;quot;:&amp;quot;link&amp;quot;,&amp;quot;title&amp;quot;:&amp;quot;Icon at the end&amp;quot;,&amp;quot;icon&amp;quot;:&amp;quot;ti ti-star&amp;quot;,&amp;quot;url&amp;quot;:&amp;quot;#end&amp;quot;,&amp;quot;blank&amp;quot;:false,&amp;quot;description&amp;quot;:&amp;quot;&amp;quot;,&amp;quot;icon_only&amp;quot;:true}]}">
+</head><body class="vertical-layout"><div class="page"><div class="page-wrapper"><div class="page-body">Page</div></div></div>
+<script src="../../public/js/menumanager.js"></script></body></html>'></iframe>
+
+<!-- Wide window: a page loaded with the extra menu as a column, the scripts at the end of <body> as
+     GLPI puts them. The script before panel.js notes the stand-in of the column (panel.css) and
+     stores a scroll position "of the previous page"; the one after it notes what panel.js built. -->
+<iframe id="wide" width="1500" height="300" srcdoc='<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../public/css/panel.css">
+<style>:root { --glpi-mainmenu-bg: rgb(1, 2, 3); --animate-duration: 0.5s; } body { margin: 0; } .sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: 15rem; }</style>
+</head><body class="vertical-layout"><div class="page">
+<aside class="navbar navbar-vertical sidebar"><div class="container-fluid">
+<ul class="navbar-nav" id="menu_test"><li class="nav-item dropdown active"><button type="button" class="nav-link dropdown-toggle"><i class="ti ti-tools mm-panel"></i><span class="menu-label">Tools</span></button><div class="dropdown-menu"><a class="dropdown-item" href="#e1">1</a><a class="dropdown-item" href="#e2">2</a><a class="dropdown-item" href="#e3">3</a><a class="dropdown-item" href="#e4">4</a><a class="dropdown-item" href="#e5">5</a><a class="dropdown-item" href="#e6">6</a><a class="dropdown-item" href="#e7">7</a><a class="dropdown-item" href="#e8">8</a><a class="dropdown-item" href="#e9">9</a><a class="dropdown-item" href="#e10">10</a><a class="dropdown-item" href="#e11">11</a><a class="dropdown-item" href="#e12">12</a><a class="dropdown-item" href="#e13">13</a><a class="dropdown-item" href="#e14">14</a><a class="dropdown-item" href="#e15">15</a></div></li></ul></div></aside>
+<div class="page-wrapper"><div class="page-body">Page</div></div></div>
+<script>
+const stand = window.getComputedStyle(document.querySelector(".page"), "::after");
+window.before = {content: stand.content, width: stand.width, right: stand.right, background: stand.backgroundColor, margin: window.getComputedStyle(document.querySelector(".page-wrapper")).marginRight};
+try { window.sessionStorage.setItem("menumanager.panelScroll", "40"); } catch (error) { window.before.noStorage = true; }
+</script>
+<script src="../../public/js/panel.js"></script>
+<script>
+const panel = document.getElementById("mm-side-panel");
+const rect = panel ? panel.getBoundingClientRect() : null;
+// right: distance to the right edge of the visible area (clientWidth: without the scroll bar of the page)
+window.after = {loading: document.readyState === "loading", panel: !!panel, width: rect ? rect.width : 0, right: rect ? Math.round(document.documentElement.clientWidth - rect.right) : -1,
+    background: panel ? window.getComputedStyle(panel).backgroundColor : "", stand: window.getComputedStyle(document.querySelector(".page"), "::after").content,
+    scroll: panel ? panel.scrollTop : -1, margin: window.getComputedStyle(document.querySelector(".page-wrapper")).marginRight,
+    animations: document.getAnimations().length};
+</script></body></html>'></iframe>
+
+<!-- The same, folded: the stand-in is as wide as the folded column -->
+<iframe id="widefolded" width="1500" height="300" srcdoc='<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../public/css/panel.css">
+<style>body { margin: 0; }</style>
+</head><body class="vertical-layout"><div class="page">
+<aside class="navbar navbar-vertical sidebar"><ul class="navbar-nav" id="menu_test"><li class="nav-item"><a class="nav-link" href="#t"><i class="ti ti-tools mm-panel mm-panel-folded"></i><span class="menu-label">Tools</span></a></li></ul></aside>
+<div class="page-wrapper"><div class="page-body">Page</div></div></div>
+<script>window.before = {width: window.getComputedStyle(document.querySelector(".page"), "::after").width};</script>
+<script src="../../public/js/panel.js"></script>
+<script>window.after = {width: document.getElementById("mm-side-panel") ? document.getElementById("mm-side-panel").getBoundingClientRect().width : 0};</script></body></html>'></iframe>
+
+<!-- GLPI's button "Collapse menu" in a page for a user who may open the editor (meta
+     "menumanager-editor"): the row keeps the room of the symbol of the editor from the first paint,
+     so the button does not move when menumanager.js adds the symbol (expanded and folded menu);
+     <html> keeps the room of its scrollbar ("scrollbar-gutter: stable") -->
+<iframe id="collapserow" width="1000" height="300" srcdoc='<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="menumanager-editor" content="{&amp;quot;url&amp;quot;:&amp;quot;#editor&amp;quot;,&amp;quot;title&amp;quot;:&amp;quot;Menu Manager&amp;quot;,&amp;quot;icon&amp;quot;:&amp;quot;ti ti-layout&amp;quot;}">
+<link rel="stylesheet" href="../../public/css/menumanager.css">
+<style>body { margin: 0; } .sidebar { width: 15rem; } .reduce-menu { width: 120px; height: 22px; }</style>
+</head><body class="vertical-layout"><div class="page">
+<aside class="navbar navbar-vertical sidebar"><p class="text-start" id="row"><button type="button" class="btn btn-sm mx-auto reduce-menu">Collapse menu</button></p></aside>
+<div class="page-wrapper"><div class="page-body">Page</div></div></div>
+<script>
+const box = (element) => { const rect = element.getBoundingClientRect(); return [Math.round(rect.left), Math.round(rect.top)]; };
+window.before = {open: box(document.querySelector("#row > .reduce-menu"))};
+document.body.classList.add("navbar-collapsed");
+window.before.folded = box(document.querySelector("#row > .reduce-menu"));
+document.body.classList.remove("navbar-collapsed");
+</script>
+<script src="../../public/js/menumanager.js"></script>
+</body></html>'></iframe>
+
+<pre id="ui-result"></pre>
+<script>
+// After "load" (also of the frames): menumanager.js builds the header on DOMContentLoaded
+window.addEventListener('load', function () {
+    'use strict';
+    const results = [];
+    const check = (label, ok, extra) => results.push({label: label, ok: !!ok, extra: ok ? '' : (extra || '')});
+
+    // Horizontal layout
+    const header = document.querySelector('.mm-header');
+    const topBar = document.getElementById('glpi-top-bar');
+    check('horizontal layout: the header is built (with the section)', !!header && !!header.querySelector('.mm-footer-section'));
+    check('… GLPI\'s top bar is not hidden', !document.body.classList.contains('mm-hide-glpi-header') && !document.body.classList.contains('mm-glpi-bar-empty')
+        && window.getComputedStyle(topBar).display !== 'none', document.body.className);
+    check('… GLPI\'s button, logo and main menu stay in it', ['glpi-toggler', 'glpi-brand', 'navbar-menu'].every((id) => topBar.contains(document.getElementById(id)))
+        && !header.querySelector('.mm-header-context'));
+    check('… the user menu for wide windows is moved into the header, the one for narrow windows stays', !!header && header.contains(document.getElementById('glpi-user-wide'))
+        && topBar.contains(document.getElementById('glpi-user-narrow')));
+    const secondBar = document.getElementById('glpi-second-bar');
+    check('… the breadcrumbs and the search stay in GLPI\'s second bar', secondBar.contains(document.getElementById('glpi-breadcrumbs')) && secondBar.contains(document.getElementById('glpi-search'))
+        && !header.querySelector('.mm-header-breadcrumbs, .mm-header-search'));
+
+    // Right-to-left page
+    const rtl = document.getElementById('rtl').contentWindow;
+    const translateX = (element) => new rtl.DOMMatrix(rtl.getComputedStyle(element).transform === 'none' ? '' : rtl.getComputedStyle(element).transform).m41;
+    if (rtl.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        check('right-to-left: GLPI\'s menu (on the right) hides to the right', translateX(rtl.document.getElementById('sidebar')) > 0, String(translateX(rtl.document.getElementById('sidebar'))));
+        check('… the extra menu (on the left) to the left', translateX(rtl.document.getElementById('mm-side-panel')) < 0, String(translateX(rtl.document.getElementById('mm-side-panel'))));
+    } else {
+        check('right-to-left: menus hiding at the edge (skipped: the browser reports no mouse)', true);
+    }
+    const item = rtl.document.getElementById('panel-item').getBoundingClientRect();
+    const flyout = rtl.document.getElementById('flyout').getBoundingClientRect();
+    check('… the entries of the folded extra menu open to its right, towards the page', Math.round(flyout.left) >= Math.round(item.right), flyout.left + ' / ' + item.right);
+
+    // Narrow window: the extra menu opened with its button
+    const narrow = document.getElementById('narrow').contentWindow;
+    const toggle = narrow.document.querySelector('.mm-side-panel-toggle');
+    if (toggle) {
+        toggle.click();
+    }
+    const focused = narrow.document.activeElement;
+    check('narrow window: opening the extra menu focuses its first visible element (not the hidden logo)', !!toggle && !!focused
+        && focused.matches('.mm-side-panel-menu .nav-link') && !focused.classList.contains('mm-side-panel-brand'),
+        focused ? focused.className : 'nothing');
+
+    // Narrow window, a header longer than it: its links wrap into further rows (all of them visible,
+    // none cut off at the right), the page stays as wide as the window (see menumanager.css)
+    const narrowHeader = document.getElementById('narrowheader').contentWindow;
+    const headerList = narrowHeader.document.querySelector('.mm-header .mm-footer-list');
+    const headerRows = headerList ? new Set(Array.from(headerList.children).map((item) => Math.round(item.getBoundingClientRect().top))).size : 0;
+    check('narrow window, long header: its links wrap into further rows, none beyond the window, the page is not wider than it (also with a link showing its icon only)',
+        !!headerList && headerRows > 1 && headerList.scrollWidth <= headerList.clientWidth && !!narrowHeader.document.querySelector('.mm-icon-only')
+        && narrowHeader.document.documentElement.scrollWidth <= narrowHeader.document.documentElement.clientWidth,
+        headerList ? headerRows + ' rows, ' + headerList.scrollWidth + ' / ' + headerList.clientWidth + ' page ' + narrowHeader.document.documentElement.scrollWidth + ' / ' + narrowHeader.document.documentElement.clientWidth : 'no header');
+
+    // Wide window: the column from the first paint, built before DOMContentLoaded at the same place
+    const wide = document.getElementById('wide').contentWindow;
+    const before = wide.before || {};
+    const after = wide.after || {};
+    check('page load, wide window: before panel.js the stand-in of the column is shown at its place, the room for it kept',
+        before.content !== 'none' && before.content !== 'normal' && before.width === '240px' && before.right === '0px' && before.background === 'rgb(1, 2, 3)' && before.margin === '240px',
+        JSON.stringify(before));
+    check('… panel.js (at the end of <body>) builds the panel at once, before DOMContentLoaded', after.loading === true && after.panel === true, JSON.stringify(after));
+    check('… at the place, width and colour of the stand-in, which is gone; the room for it unchanged',
+        after.width === 240 && after.right === 0 && after.background === before.background && after.stand === 'none' && after.margin === before.margin, JSON.stringify(after));
+    check('… without a transition or animation on the first render', after.animations === 0, JSON.stringify(after));
+    check('… scrolled to where the previous page left it (sessionStorage)', before.noStorage === true || after.scroll === 40, JSON.stringify(after));
+    const folded = document.getElementById('widefolded').contentWindow;
+    check('… folded: the stand-in is as wide as the folded column (70 px)', (folded.before || {}).width === '70px' && (folded.after || {}).width === 70,
+        JSON.stringify([folded.before, folded.after]));
+
+    // "Collapse menu" with the symbol of the editor
+    const rowFrame = document.getElementById('collapserow').contentWindow;
+    const rowBox = (element) => { const rect = element.getBoundingClientRect(); return [Math.round(rect.left), Math.round(rect.top)]; };
+    const rowButton = rowFrame.document.querySelector('#row > .reduce-menu');
+    const rowOpen = rowBox(rowButton);
+    rowFrame.document.body.classList.add('navbar-collapsed');
+    const rowFolded = rowBox(rowButton);
+    rowFrame.document.body.classList.remove('navbar-collapsed');
+    const rowBefore = rowFrame.before || {};
+    check('page load: the symbol of the editor is added next to "Collapse menu" without moving the button (expanded and folded menu)',
+        !!rowFrame.document.querySelector('#row > .mm-editor-link') && JSON.stringify(rowBefore.open) === JSON.stringify(rowOpen) && JSON.stringify(rowBefore.folded) === JSON.stringify(rowFolded),
+        JSON.stringify([rowBefore, rowOpen, rowFolded]));
+    check('… <html> keeps the room of its scrollbar from the start (scrollbar-gutter: stable)',
+        rowFrame.getComputedStyle(rowFrame.document.documentElement).scrollbarGutter === 'stable', rowFrame.getComputedStyle(rowFrame.document.documentElement).scrollbarGutter);
+
+    document.getElementById('ui-result').textContent = JSON.stringify(results);
+});
+</script>
+</body>
+</html>

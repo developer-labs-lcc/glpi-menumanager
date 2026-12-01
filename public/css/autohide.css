@@ -1,0 +1,379 @@
+/**
+ * Menu Manager – rename, hide, move and add entries of the GLPI main menu.
+ *
+ * Menus that hide at the edge of the window (see AutoHide): only a strip of --mm-edge stays; the
+ * mouse on it slides the menu out, also a keyboard focus inside it (:focus-within) and the class
+ * "mm-autohide-peek" (menumanager.js: the mouse at the edge, also on the scrollbar of the page).
+ * Showing waits a moment (no accidental opening while passing by), hiding a little longer. Blocks
+ * "@<name>" … "@end <name>": AutoHide::css() keeps only those of the menus and the mode a user chose
+ * ("overlay" / "push"), and of the side of GLPI's menu ("left" / "right").
+ *
+ * Timing: an element has only one "transition", but GLPI's menu, the extra menu and the header
+ * each move parts of the page. So the page, GLPI's top bar and the header share one transition
+ * whose pauses come from variables each menu sets for its own side:
+ * --mm-autohide-start / --mm-autohide-end (the margins: GLPI's menu on its side, the extra menu on
+ * the other) and --mm-autohide-own (the header sliding itself).
+ *
+ * @link      https://developer-labs.com/en/glpi-development/
+ * @copyright Developer Labs LLC
+ * @license   GPL-3.0-or-later – see LICENSE
+ * @version   0.9.0
+ * @created   2026-11-02
+ */
+:root {
+    --mm-edge: 4px;
+    --mm-autohide-show: 0.12s;
+    --mm-autohide-hide: 0.45s;
+    /* Duration of the slide; braking towards its end (cubic-bezier), so a menu glides in */
+    --mm-autohide-slide: 0.35s;
+    --mm-autohide-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    /* Pauses of the shared transition; 0s where no menu of this stylesheet moves that part */
+    --mm-autohide-start: 0s;
+    --mm-autohide-end: 0s;
+    --mm-autohide-own: var(--mm-autohide-hide);
+    /* GLPI's thin line on the side of its menus (an inset box-shadow) is left out: it showed as a light
+       line along the menu – in the strip at the edge and beside the menu that slid out (its shadow
+       sets it off from the page). Kept as variables (shadows of the same shape, so they fade) */
+    --mm-autohide-line-start: inset calc(-1 * var(--tblr-navbar-border-width, 1px)) 0 0 0 transparent;
+    --mm-autohide-line-end: inset var(--tblr-navbar-border-width, 1px) 0 0 0 transparent;
+    --mm-autohide-line-start-off: var(--mm-autohide-line-start);
+    --mm-autohide-line-end-off: var(--mm-autohide-line-end);
+}
+
+/* Only with a mouse: touch screens have no "pointer on the edge" */
+@media (hover: hover) and (pointer: fine) {
+    /* The parts of the page beside the menus: one transition for all of them ("!important": GLPI,
+       panel.css and menumanager.css give them their own transitions of the margins) */
+    .page > :is(.page-wrapper, header.navbar, .mm-header) {
+        /* (written out here: in a custom property the variables would be resolved on :root, without
+           the pauses the menus set on the page and the header) */
+        transition:
+            margin-inline-start var(--mm-autohide-slide) var(--mm-autohide-ease) var(--mm-autohide-start),
+            margin-inline-end var(--mm-autohide-slide) var(--mm-autohide-ease) var(--mm-autohide-end),
+            transform var(--mm-autohide-slide) var(--mm-autohide-ease) var(--mm-autohide-own),
+            margin-bottom var(--mm-autohide-slide) var(--mm-autohide-ease) var(--mm-autohide-own),
+            box-shadow var(--mm-autohide-slide) ease var(--mm-autohide-own) !important;
+    }
+
+    /* While a menu is out, frames on the page (e.g. an embedded website, see view.html.twig) take no
+       mouse: the browser sends this page no mouse events from inside a frame, so the menu would keep
+       its ":hover" and stay out when the mouse moves on into the frame. Without the frame catching
+       the mouse, leaving the menu is noticed here and it slides back; then the frame works again */
+    body:has(:is(.sidebar, #mm-side-panel):is(:hover, .mm-autohide-peek)) iframe {
+        pointer-events: none;
+    }
+
+    /* @glpi */
+    :root {
+        --mm-autohide-glpi: 1;
+    }
+
+    /* GLPI's menu as a column (from 992 px, where it is not behind its button) */
+    @media (min-width: 992px) {
+        /* "!important": GLPI sets "transition: width … !important" on its menu (its folding, kept here) */
+        body.vertical-layout .sidebar {
+            z-index: 1036;
+            box-shadow: 0 0 1.5rem rgba(0, 0, 0, 0), var(--mm-autohide-line-start-off) !important;
+            transition: transform var(--mm-autohide-slide) var(--mm-autohide-ease) var(--mm-autohide-hide), box-shadow var(--mm-autohide-slide) ease var(--mm-autohide-hide), width var(--animate-duration) !important;
+        }
+
+        body.vertical-layout .sidebar:hover,
+        body.vertical-layout .sidebar:focus-within,
+        body.vertical-layout .sidebar.mm-autohide-peek {
+            transform: none !important;
+            box-shadow: 0 0 1.5rem rgba(0, 0, 0, 0.3), var(--mm-autohide-line-start) !important;
+            transition: transform var(--mm-autohide-slide) var(--mm-autohide-ease) var(--mm-autohide-show), box-shadow var(--mm-autohide-slide) ease var(--mm-autohide-show), width var(--animate-duration) !important;
+        }
+
+        /* @left */
+        body.vertical-layout .sidebar {
+            transform: translateX(calc(var(--mm-edge) - 100%));
+        }
+
+        /* The margin on its side moves with it: its pauses */
+        body.vertical-layout .page {
+            --mm-autohide-start: var(--mm-autohide-hide);
+        }
+
+        body.vertical-layout .page:has(> .sidebar:hover, > .sidebar:focus-within, > .sidebar.mm-autohide-peek) {
+            --mm-autohide-start: var(--mm-autohide-show);
+        }
+
+        body.vertical-layout .sidebar ~ :is(.page-wrapper, .navbar, .mm-header:not(.mm-header-full)),
+        body.vertical-layout.navbar-collapsed .sidebar ~ :is(.page-wrapper, .navbar, .mm-header:not(.mm-header-full)) {
+            margin-inline-start: var(--mm-edge) !important;
+        }
+
+        /* @push */
+        body.vertical-layout .page:has(> .sidebar:hover, > .sidebar:focus-within, > .sidebar.mm-autohide-peek) > :is(.page-wrapper, header.navbar, .mm-header:not(.mm-header-full)) {
+            margin-inline-start: 15rem !important;
+        }
+
+        body.vertical-layout.navbar-collapsed .page:has(> .sidebar:hover, > .sidebar:focus-within, > .sidebar.mm-autohide-peek) > :is(.page-wrapper, header.navbar, .mm-header:not(.mm-header-full)) {
+            margin-inline-start: 70px !important;
+        }
+        /* @end push */
+        /* @end left */
+
+        /* @right */
+        /* GLPI's menu on the right (appearance): it hides to the right. The selectors are as specific
+           as those of the stylesheet of the appearance (html:not([dir="rtl"]) …), whose margins they replace */
+        html:not([dir="rtl"]) body.vertical-layout:not(.mm-autohide-off) .sidebar {
+            transform: translateX(calc(100% - var(--mm-edge)));
+            box-shadow: 0 0 1.5rem rgba(0, 0, 0, 0), var(--mm-autohide-line-end-off) !important;
+        }
+
+        html:not([dir="rtl"]) body.vertical-layout:not(.mm-autohide-off) .sidebar:is(:hover, :focus-within, .mm-autohide-peek) {
+            box-shadow: 0 0 1.5rem rgba(0, 0, 0, 0.3), var(--mm-autohide-line-end) !important;
+        }
+
+        html:not([dir="rtl"]) body.vertical-layout:not(.mm-autohide-off) .page {
+            --mm-autohide-end: var(--mm-autohide-hide);
+        }
+
+        html:not([dir="rtl"]) body.vertical-layout:not(.mm-autohide-off) .page:has(> .sidebar:hover, > .sidebar:focus-within, > .sidebar.mm-autohide-peek) {
+            --mm-autohide-end: var(--mm-autohide-show);
+        }
+
+        html:not([dir="rtl"]) body.vertical-layout:not(.mm-autohide-off) .sidebar ~ :is(.page-wrapper, .navbar, .mm-header:not(.mm-header-full)),
+        html:not([dir="rtl"]) body.vertical-layout:not(.mm-autohide-off).navbar-collapsed .sidebar ~ :is(.page-wrapper, .navbar, .mm-header:not(.mm-header-full)) {
+            margin-inline-end: var(--mm-edge) !important;
+        }
+
+        /* @push */
+        html:not([dir="rtl"]) body.vertical-layout:not(.mm-autohide-off) .page:has(> .sidebar:hover, > .sidebar:focus-within, > .sidebar.mm-autohide-peek) > :is(.page-wrapper, header.navbar, .mm-header:not(.mm-header-full)) {
+            margin-inline-end: 15rem !important;
+        }
+
+        html:not([dir="rtl"]) body.vertical-layout:not(.mm-autohide-off).navbar-collapsed .page:has(> .sidebar:hover, > .sidebar:focus-within, > .sidebar.mm-autohide-peek) > :is(.page-wrapper, header.navbar, .mm-header:not(.mm-header-full)) {
+            margin-inline-end: 70px !important;
+        }
+        /* @end push */
+        /* @end right */
+
+        /* Right-to-left pages (html[dir="rtl"]): GLPI's menu is always on the right there (at the start
+           of the line; the side chosen in the appearance applies to left-to-right pages only), so it
+           hides to the right, with its line on the side of the page – whatever side was chosen, so
+           outside the blocks "left" and "right". The margins at the start of the line are already on
+           the right side in such pages ("inline-start"). More specific than the rules above, which
+           they replace; the "transform: none !important" of the shown menu still wins */
+        html[dir="rtl"] body.vertical-layout .sidebar {
+            transform: translateX(calc(100% - var(--mm-edge)));
+            box-shadow: 0 0 1.5rem rgba(0, 0, 0, 0), var(--mm-autohide-line-end-off) !important;
+        }
+
+        html[dir="rtl"] body.vertical-layout .sidebar:is(:hover, :focus-within, .mm-autohide-peek) {
+            box-shadow: 0 0 1.5rem rgba(0, 0, 0, 0.3), var(--mm-autohide-line-end) !important;
+        }
+
+        html[dir="rtl"] body.vertical-layout .page {
+            --mm-autohide-start: var(--mm-autohide-hide);
+        }
+
+        html[dir="rtl"] body.vertical-layout .page:has(> .sidebar:hover, > .sidebar:focus-within, > .sidebar.mm-autohide-peek) {
+            --mm-autohide-start: var(--mm-autohide-show);
+        }
+
+        html[dir="rtl"] body.vertical-layout .sidebar ~ :is(.page-wrapper, .navbar, .mm-header:not(.mm-header-full)),
+        html[dir="rtl"] body.vertical-layout.navbar-collapsed .sidebar ~ :is(.page-wrapper, .navbar, .mm-header:not(.mm-header-full)) {
+            margin-inline-start: var(--mm-edge) !important;
+        }
+
+        /* @push */
+        html[dir="rtl"] body.vertical-layout .page:has(> .sidebar:hover, > .sidebar:focus-within, > .sidebar.mm-autohide-peek) > :is(.page-wrapper, header.navbar, .mm-header:not(.mm-header-full)) {
+            margin-inline-start: 15rem !important;
+        }
+
+        html[dir="rtl"] body.vertical-layout.navbar-collapsed .page:has(> .sidebar:hover, > .sidebar:focus-within, > .sidebar.mm-autohide-peek) > :is(.page-wrapper, header.navbar, .mm-header:not(.mm-header-full)) {
+            margin-inline-start: 70px !important;
+        }
+        /* @end push */
+    }
+    /* @end glpi */
+
+    /* @panel */
+    :root {
+        --mm-autohide-panel: 1;
+    }
+
+    /* The extra menu as a column (from the width set for it; 1400 replaced by AutoHide::css()).
+       "html …": panel.css, loaded after this file, gives it its own transition */
+    @media (min-width: 1400px) {
+        /* No stand-in for the column (panel.css) while the extra menu hides at the edge */
+        html body.vertical-layout > .page::after {
+            content: none !important;
+        }
+
+        html body.vertical-layout .mm-side-panel {
+            z-index: 1036;
+            transition: transform var(--mm-autohide-slide) var(--mm-autohide-ease) var(--mm-autohide-hide), box-shadow var(--mm-autohide-slide) ease var(--mm-autohide-hide), width var(--animate-duration);
+        }
+
+        html body.vertical-layout .mm-side-panel:is(:hover, :focus-within, .mm-autohide-peek) {
+            transform: none !important;
+            transition: transform var(--mm-autohide-slide) var(--mm-autohide-ease) var(--mm-autohide-show), box-shadow var(--mm-autohide-slide) ease var(--mm-autohide-show), width var(--animate-duration);
+        }
+
+        /* @left */
+        /* GLPI's menu on the left: the extra menu is on the right */
+        html body.vertical-layout .mm-side-panel {
+            transform: translateX(calc(100% - var(--mm-edge)));
+            box-shadow: 0 0 1.5rem rgba(0, 0, 0, 0), var(--mm-autohide-line-end-off);
+        }
+
+        html body.vertical-layout .mm-side-panel:is(:hover, :focus-within, .mm-autohide-peek) {
+            box-shadow: 0 0 1.5rem rgba(0, 0, 0, 0.3), var(--mm-autohide-line-end);
+        }
+
+        body.vertical-layout:has(ul.navbar-nav[id^="menu_"] i.mm-panel) .page {
+            --mm-autohide-end: var(--mm-autohide-hide);
+        }
+
+        body.vertical-layout:has(ul.navbar-nav[id^="menu_"] i.mm-panel) .page:has(> .mm-side-panel:hover, > .mm-side-panel:focus-within, > .mm-side-panel.mm-autohide-peek) {
+            --mm-autohide-end: var(--mm-autohide-show);
+        }
+
+        body.vertical-layout:has(ul.navbar-nav[id^="menu_"] i.mm-panel) .page > :is(.page-wrapper, header.navbar, .mm-header:not(.mm-header-full)) {
+            margin-inline-end: var(--mm-edge) !important;
+        }
+
+        /* @push */
+        body.vertical-layout:has(ul.navbar-nav[id^="menu_"] i.mm-panel) .page:has(> .mm-side-panel:hover, > .mm-side-panel:focus-within, > .mm-side-panel.mm-autohide-peek) > :is(.page-wrapper, header.navbar, .mm-header:not(.mm-header-full)) {
+            margin-inline-end: 15rem !important;
+        }
+        /* @end push */
+        /* @end left */
+
+        /* @right */
+        /* GLPI's menu on the right: the extra menu is on the left */
+        html:not([dir="rtl"]) body.vertical-layout:not(.mm-autohide-off) .mm-side-panel {
+            transform: translateX(calc(var(--mm-edge) - 100%));
+            box-shadow: 0 0 1.5rem rgba(0, 0, 0, 0), var(--mm-autohide-line-start-off);
+        }
+
+        html:not([dir="rtl"]) body.vertical-layout:not(.mm-autohide-off) .mm-side-panel:is(:hover, :focus-within, .mm-autohide-peek) {
+            box-shadow: 0 0 1.5rem rgba(0, 0, 0, 0.3), var(--mm-autohide-line-start);
+        }
+
+        html:not([dir="rtl"]) body.vertical-layout:not(.mm-autohide-off):has(ul.navbar-nav[id^="menu_"] i.mm-panel) .page {
+            --mm-autohide-start: var(--mm-autohide-hide);
+        }
+
+        html:not([dir="rtl"]) body.vertical-layout:not(.mm-autohide-off):has(ul.navbar-nav[id^="menu_"] i.mm-panel) .page:has(> .mm-side-panel:hover, > .mm-side-panel:focus-within, > .mm-side-panel.mm-autohide-peek) {
+            --mm-autohide-start: var(--mm-autohide-show);
+        }
+
+        html:not([dir="rtl"]) body.vertical-layout:not(.mm-autohide-off):has(ul.navbar-nav[id^="menu_"] i.mm-panel) .sidebar ~ :is(.page-wrapper, .navbar, .mm-header:not(.mm-header-full)) {
+            margin-inline-start: var(--mm-edge) !important;
+        }
+
+        /* @push */
+        html:not([dir="rtl"]) body.vertical-layout:not(.mm-autohide-off):has(ul.navbar-nav[id^="menu_"] i.mm-panel) .page:has(> .mm-side-panel:hover, > .mm-side-panel:focus-within, > .mm-side-panel.mm-autohide-peek) > :is(.page-wrapper, header.navbar, .mm-header:not(.mm-header-full)) {
+            margin-inline-start: 15rem !important;
+        }
+        /* @end push */
+        /* @end right */
+
+        /* Right-to-left pages (html[dir="rtl"]): the extra menu is always on the left there (at the end
+           of the line, GLPI's menu on the right), so it hides to the left, with its line on the side
+           of the page – whatever side was chosen (see GLPI's menu above). The margins at the end of
+           the line are on the left in such pages */
+        html[dir="rtl"] body.vertical-layout .mm-side-panel {
+            transform: translateX(calc(var(--mm-edge) - 100%));
+            box-shadow: 0 0 1.5rem rgba(0, 0, 0, 0), var(--mm-autohide-line-start-off);
+        }
+
+        html[dir="rtl"] body.vertical-layout .mm-side-panel:is(:hover, :focus-within, .mm-autohide-peek) {
+            box-shadow: 0 0 1.5rem rgba(0, 0, 0, 0.3), var(--mm-autohide-line-start);
+        }
+
+        html[dir="rtl"] body.vertical-layout:has(ul.navbar-nav[id^="menu_"] i.mm-panel) .page {
+            --mm-autohide-end: var(--mm-autohide-hide);
+        }
+
+        html[dir="rtl"] body.vertical-layout:has(ul.navbar-nav[id^="menu_"] i.mm-panel) .page:has(> .mm-side-panel:hover, > .mm-side-panel:focus-within, > .mm-side-panel.mm-autohide-peek) {
+            --mm-autohide-end: var(--mm-autohide-show);
+        }
+
+        html[dir="rtl"] body.vertical-layout:has(ul.navbar-nav[id^="menu_"] i.mm-panel) .page > :is(.page-wrapper, header.navbar, .mm-header:not(.mm-header-full)) {
+            margin-inline-end: var(--mm-edge) !important;
+        }
+
+        /* @push */
+        html[dir="rtl"] body.vertical-layout:has(ul.navbar-nav[id^="menu_"] i.mm-panel) .page:has(> .mm-side-panel:hover, > .mm-side-panel:focus-within, > .mm-side-panel.mm-autohide-peek) > :is(.page-wrapper, header.navbar, .mm-header:not(.mm-header-full)) {
+            margin-inline-end: 15rem !important;
+        }
+        /* @end push */
+    }
+    /* @end panel */
+
+    /* @header */
+    /* (for menumanager.js watchAutoHideEdges(): the header hides) */
+    :root {
+        --mm-autohide-header: 1;
+    }
+
+    /* The header: moved up, the page takes its room (overlay) or gets it back when it is shown
+       (push); --mm-header-h: its height (menumanager.js). Open menus in it keep it shown, and so does
+       the class "mm-autohide-peek" (the mouse at the top edge of the window or gone out over it, see
+       menumanager.js). It moves with the shared transition (above), its own pause in --mm-autohide-own */
+    .mm-header {
+        transform: translateY(calc(var(--mm-edge) - 100%));
+        margin-bottom: calc(var(--mm-edge) - var(--mm-header-h, 48px));
+        box-shadow: 0 0 1.5rem rgba(0, 0, 0, 0);
+    }
+
+    .mm-header:is(:hover, :focus-within, :has(.show), .mm-autohide-peek) {
+        --mm-autohide-own: var(--mm-autohide-show);
+        transform: none;
+        box-shadow: 0 0 1.5rem rgba(0, 0, 0, 0.3);
+    }
+
+    /* @push */
+    .mm-header:is(:hover, :focus-within, :has(.show), .mm-autohide-peek) {
+        margin-bottom: 0;
+    }
+    /* @end push */
+
+    /* GLPI's sticky top bar below a fixed header: below the strip only */
+    body.mm-has-header-fixed .page > header.navbar.sticky-lg-top {
+        top: var(--mm-edge);
+    }
+    /* @end header */
+
+    /* @footer */
+    /* (for menumanager.js watchAutoHideEdges(): the footer hides) */
+    :root {
+        --mm-autohide-footer: 1;
+    }
+
+    /* The footer likewise, at the bottom (--mm-footer-h: its height; "mm-autohide-peek": the mouse at
+       the bottom edge of the window or gone out over it – only where its strip is at that edge). "body" in front: menumanager.css
+       ("margin-top: auto", loaded after this stylesheet) would win otherwise, and the footer kept
+       its whole height in the page – a light band above its strip */
+    body .mm-footer {
+        transform: translateY(calc(100% - var(--mm-edge)));
+        margin-top: calc(var(--mm-edge) - var(--mm-footer-h, 40px));
+        box-shadow: 0 0 1.5rem rgba(0, 0, 0, 0);
+        transition: transform var(--mm-autohide-slide) var(--mm-autohide-ease) var(--mm-autohide-hide), margin-top var(--mm-autohide-slide) var(--mm-autohide-ease) var(--mm-autohide-hide), box-shadow var(--mm-autohide-slide) ease var(--mm-autohide-hide);
+    }
+
+    body .mm-footer:is(:hover, :focus-within, :has(.show), .mm-autohide-peek) {
+        transform: none;
+        box-shadow: 0 0 1.5rem rgba(0, 0, 0, 0.3);
+        transition: transform var(--mm-autohide-slide) var(--mm-autohide-ease) var(--mm-autohide-show), margin-top var(--mm-autohide-slide) var(--mm-autohide-ease) var(--mm-autohide-show), box-shadow var(--mm-autohide-slide) ease var(--mm-autohide-show);
+    }
+
+    /* @push */
+    body .mm-footer:is(:hover, :focus-within, :has(.show), .mm-autohide-peek) {
+        margin-top: 0;
+    }
+    /* @end push */
+
+    /* A fixed footer keeps only its strip free at the bottom (for GLPI's bars sticking to the bottom
+       and the favorites bar, see menumanager.css; "html body": that stylesheet comes later) */
+    html body.mm-has-footer-fixed {
+        --mm-reserve-footer: var(--mm-edge);
+    }
+    /* @end footer */
+}

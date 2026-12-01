@@ -1,0 +1,42 @@
+{#
+ # Menu Manager – rename, hide, move and add entries of the GLPI main menu.
+ # Page of GLPI showing the text of an own link (Controller\ViewController::text()): opened in a
+ # new tab or without JavaScript; otherwise menumanager.js shows the text in a dialog.
+ # @link      https://developer-labs.com/en/glpi-development/
+ # @copyright Developer Labs LLC
+ # @license   GPL-3.0-or-later – see LICENSE
+ # @version   0.9.0
+ # @created   2026-10-29
+ #}
+{% if is_helpdesk %}
+    {{ call('Html::helpHeader', [title]) }}
+{% else %}
+    {{ call('Html::header', [title]) }}
+{% endif %}
+
+<div class="card mm-text-page">
+    <div class="card-header">
+        {# Without a title (option of the link, or its name hidden in the menu): only for screen readers #}
+        <h2 class="card-title{{ notitle|default(false) ? ' visually-hidden' }}">{{ title }}</h2>
+        {% if edit_url %}
+            <div class="card-actions">
+                <a href="{{ edit_url }}" class="btn btn-ghost-secondary btn-sm">
+                    <i class="ti ti-pencil me-1" aria-hidden="true"></i>{{ __('Edit menu entry', 'menumanager') }}
+                </a>
+            </div>
+        {% endif %}
+    </div>
+    {# Formatted text: HTML cleaned by the server (HtmlText); plain text: escaped by Twig, its line
+       breaks kept #}
+    {% if html %}
+        <div class="card-body mm-text-html">{{ text|raw }}</div>
+    {% else %}
+        <div class="card-body" style="white-space: pre-line">{{ text }}</div>
+    {% endif %}
+</div>
+
+{% if is_helpdesk %}
+    {{ call('Html::helpFooter') }}
+{% else %}
+    {{ call('Html::footer') }}
+{% endif %}

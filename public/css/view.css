@@ -1,0 +1,70 @@
+/**
+ * Menu Manager – rename, hide, move and add entries of the GLPI main menu.
+ *
+ * Page with an embedded website (templates/view.html.twig).
+ *
+ * @link      https://developer-labs.com/en/glpi-development/
+ * @copyright Developer Labs LLC
+ * @license   GPL-3.0-or-later – see LICENSE
+ * @version   0.9.0
+ * @created   2026-10-23
+ */
+
+/*
+ * GLPI's spacing around the content (padding of .page-body, its top and bottom margin, the
+ * limited width in the simplified interface) is removed on this page only (the one whose #page
+ * holds .mm-view), so the website reaches the menu and the edges of the window.
+ */
+.page-body:has(> #page .mm-view) {
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+}
+
+/* The website fills the window, the page itself does not scroll: what sticks out below (the part
+   of a footer hiding at the edge that is moved out of the window, see autohide.css) is cut off
+   ("clip": no scrolling container, so the sticky footer still sticks to the window) */
+.page:has(.mm-view),
+.page-wrapper:has(.mm-view) {
+    overflow-y: clip;
+}
+
+/* Links above the website: one compact line, right-aligned */
+.mm-view-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0 1rem;
+    padding: .125rem .75rem;
+    font-size: .75rem;
+    line-height: 1.25;
+}
+
+.mm-view-bar a {
+    white-space: nowrap;
+}
+
+/* The website fills the rest of the window (height set by view.js) */
+.mm-view-frame {
+    position: relative;
+    min-height: 300px;
+}
+
+.mm-view-frame iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #fff;
+}
+
+/* Loading indicator over the frame until the website has loaded */
+.mm-view-loading {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--tblr-bg-surface, #fff);
+}

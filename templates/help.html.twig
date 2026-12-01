@@ -1,0 +1,614 @@
+{#
+ # Menu Manager – rename, hide, move and add entries of the GLPI main menu.
+ #
+ # Help of the editor: a side panel (Bootstrap offcanvas) with collapsible chapters, opened by the
+ # button "Help" (with the chapter read last) and by the "?" buttons of the dialogs (editor.js:
+ # data-mm-help="<chapter or section>", made by help_button.html.twig). Escape and a click outside
+ # close it – unless it is pinned (button in its header, wide windows): then it stays open as a side
+ # panel next to the page and the dialogs until it is closed with its own button (or Escape in it).
+ # Questions of the FAQ have a key, an answer (a) and optionally a checklist (items).
+ # Below each chapter, section and question: 1 to 5 stars (rating(), see HelpRatings and editor.js);
+ # the keys are stored with the ratings and named in the feedback, so they must not change.
+ # All texts are translated like the rest of the plugin (domain "menumanager").
+ #
+ # @link      https://developer-labs.com/en/glpi-development/
+ # @copyright Developer Labs LLC
+ # @license   GPL-3.0-or-later – see LICENSE
+ # @version   0.9.0
+ # @created   2026-10-25
+ #}
+{# Chapters may have "sections" with an own anchor "mm-help-<key>" (the settings: one per tab, and
+   one per option that needs explaining – in the edit dialog and in the settings –, linked from the
+   "?" next to its label, see help_button.html.twig, and from messages); a section with "admin" only
+   for users who may change the layouts, a chapter with "appearance" only for users who may change
+   the appearance. A "?" must only point to a key shown to the user who sees the "?": the keys of
+   the chapters "arrange", "links" and "layouts" are always there; the chapter "appearance" for
+   everybody who can open the settings (not read-only), its sections with "design" (the appearance
+   of a layout) only for users who may change it – the favorites have the tabs "Personal" and
+   "Support" of the settings, but no appearance.
+   Twig allows no comments inside the list below, so the sections are explained here: "display-…"
+   are the options of the tab "Display" of the edit dialog, "links-…" those of the tab "Target",
+   "limits…" those of the tab "Rights" (and the period), "header-bar" / "footer-bar" the bars of the
+   editor, "settings-…" the options of the tabs "Personal" and "General" of the settings ("settings-own-css":
+   the tab "Expert", which only users who may reset everything have; "admin" shows it to everybody
+   who may change the layouts) and "appearance-…" the tabs and fields of the appearance. "sub: true": a section about one field of
+   the tab before it, shown with a smaller heading. "pro: '<key>'" (a section or a question about one
+   Pro function, key of Pro::features()): the badge "PRO" after its heading (pro_badge.html.twig),
+   so the texts need not say it.
+   A text is a string or {key: '<anchor>', title: …, text: …} (a paragraph with its own sub-heading
+   that can be scrolled to on its own, see the macro paragraph below – every "?" must land on a
+   heading: a chapter, a section, such a sub-heading or a question; checked by
+   tools/check_help_keys.py); "[[<key>|<words>]]" inside a text links the words to that part
+   of the help (a chapter, section, paragraph or question; editor.js linkHelpReferences()) – the
+   translations keep the brackets and the key and translate only the words. #}
+{% import '@menumanager/pro_badge.html.twig' as mmpro %}
+{% set chapters = [
+    {key: 'start', icon: 'ti ti-rocket', title: __('Getting started', 'menumanager'), texts: [
+        __('The Menu Manager arranges GLPI\'s main menu without changing GLPI: sections and entries can be moved, renamed, given other icons and hidden, and own sections and links can be added.', 'menumanager'),
+        __('At the top you choose which menu you edit: the one for all profiles of an interface, the one of a single profile, your own menu or your favorites. The editor opens with the one that applies to you (marked "applies to you").', 'menumanager'),
+        __('Changes are kept in the editor until you click "Save" (or "Apply and save" in a dialog). After saving they apply at once, without logging in again. A hint at the top and above "Save" shows unsaved changes.', 'menumanager'),
+    ], sections: [
+        {key: 'start-help', title: __('Using this help', 'menumanager'), texts: [
+            __('The "?" next to an option and the links "More in the help" open the part of this help that explains it – also from a dialog, which stays open next to the help. "Help" at the top of the editor opens the chapter read last.', 'menumanager'),
+            __('The search field at the top finds chapters, sections and questions while you type: all words must occur, upper and lower case and umlauts ("ä" or "ae") do not matter. ↓ and ↑ move through the results, Enter opens one and marks the words found there. Escape or the X in the field empties it, a second Escape closes the help. A "?" clicked after a search ends it and shows its part.', 'menumanager'),
+            __('The pin in the header of the help (in wide windows) keeps it open as a side panel on the right: the editor and its dialogs move to the left and stay usable, a "?" only scrolls the help to its part, and a click outside or Escape in the editor no longer closes it. Drag its left edge to make it wider or narrower (or press ← / → on the edge). Your browser remembers the pinned help with its width, also after saving or reloading the page; the pin again or the close button ends it. In narrow windows the help always lies over the page.', 'menumanager'),
+            __('With the help pinned, the [[settings-panel|extra menu]] is a column only while the room left of the help is at least [[settings-panel-width|the width set for it]]; with less room its sections are in GLPI\'s menu, as in a narrower window. A narrower help, closing or unpinning it brings the column back at once.', 'menumanager'),
+        ]},
+    ]},
+    {key: 'arrange', icon: 'ti ti-arrows-move', title: __('Arranging the menu', 'menumanager'), texts: [
+        __('Move sections and entries by dragging them by their grip on the left, or with the arrow buttons. An entry can also be moved into another section with "Section" in its dialog.', 'menumanager'),
+        __('The arrow at the end of the row of "Save" leads back to the start of the editor (the field "Find entries"); it appears once you have scrolled below it.', 'menumanager'),
+        __('With the keyboard: Alt+↑ / Alt+↓ on an entry moves it one place, at the start or end of its section on into the section before or after; Alt+Shift+↑ / ↓ moves it straight into the section before or after. On a section, Alt+↑ / ↓ moves the section. Ctrl+Z undoes, Ctrl+Y redoes, Ctrl+S saves.', 'menumanager'),
+        __('Own links and separators can also be dragged between GLPI\'s menu, the user menu, the header and the footer. An entry of GLPI dragged into the user menu, the header or the footer stays in its section; an own link to its page is added where it was dropped. The entries of GLPI\'s user menu (profile, language, …) stay in the user menu, and sections cannot go into it – a message says so when one is dropped there ("Show in the user menu" in the dialog of a section shows it there).', 'menumanager'),
+        __('You can drag a link from GLPI\'s menu on the left onto a section of the editor: an entry of the menu is moved there; a page that is not in the menu (e.g. from the user menu), or a link from another tab or the bookmarks, becomes an own link – with the icon of the link, if it has one.', 'menumanager'),
+        __('The pencil opens the dialog: name for all languages, names per language, icon (chosen from GLPI\'s icon catalog by category; its search only knows the English names, e.g. "ticket", "user", "settings"). "Reset to GLPI default" brings back name, icon and options of an entry or section of GLPI.', 'menumanager'),
+        __('The restore icon in the header of a section of GLPI resets the whole section to GLPI\'s default: name, icon and its entries as in GLPI; own links in it are deleted. Also for the user menu.', 'menumanager'),
+        __('The dialog has four tabs: "General" (name, translations, icon, text colour), "Target" (address or text, "Choose in GLPI", how it opens, page options, number of results, section), "Display" (user menu, tooltip, keyboard shortcut, mark, start page, extra menu, period, footer) and "Rights" (who sees it: profiles, groups, entities, a right of GLPI, single users, required in own menus). The number on a tab says how many of its options are in use.', 'menumanager'),
+        __('The eye hides or shows. Hiding is not a permission: the page stays reachable through its address. To deny access, change the rights of the profile.', 'menumanager'),
+        __('The bin deletes own links. Entries of GLPI cannot be deleted (GLPI would add them again); the bin sends an entry moved into another section back to its own section. Hide entries you do not want to see.', 'menumanager'),
+        __('"Add section" creates an own section – "Position" below its name says where: at the top, after one of the sections or at the end (the choice made last is preselected). "+" in a section adds an own link, the line icon a separator or – with a name – a small heading.', 'menumanager'),
+        __('"User menu" at the top of the editor: the menu at the top right of GLPI – move, rename, hide its entries, give them other icons, add own links and separators. It belongs to the layout and cannot be moved itself. "Help" can open in the same tab, a new tab, embedded in GLPI, in a dialog or in a pop-up window (its edit dialog).', 'menumanager'),
+        __('Entries that GLPI or new plugins add later appear automatically at the end of their section, marked "New" in the editor.', 'menumanager'),
+        __('Entries and sections of plugins carry the badge "Plugin: …". The field next to the search shows only the entries of all plugins or of one plugin.', 'menumanager'),
+        __('[[footer-bar|"Footer"]] at the bottom of the editor: a bar at the end of every page with links next to each other – own links, separators (with a name: a small heading) and whole sections of the menu ("Show in the footer" in the dialog of the section, tab "Display", or drag a section onto it), which open upwards there and are then not in the main menu. The pin fixes it at the bottom of the window (the page ends above it, nothing is covered), the four buttons align the links, the eye hides it. Without links it is not shown. With the arrows it goes over the whole width of the page, for many links; GLPI\'s menu and the extra menu then end above it.', 'menumanager'),
+        __('[[header-bar|"Header"]] at the top of the editor: a bar above GLPI\'s top bar with links next to each other – own links, separators, whole sections of the menu (opening downwards) and, with the buttons in its header, the breadcrumbs, the search and the user menu of GLPI\'s top bar. "Hide GLPI\'s top bar below" leaves only the header – possible once the user menu is in it; with all three parts in the header it goes by itself. The links of the page ("Add", "Templates", …) stay reachable in the header. At the search in the header a button makes its field open only with a click on the magnifier, which leaves room for other things. Own links with an icon, sections, the breadcrumbs and the user menu in the header can show their icon only (button "Hide the name" in their row): the name then appears as tooltip – the user menu keeps the picture or initials of the user, profile and entity go into the tooltip; the footer has the same button. With the arrows the header goes over the whole width of the page, for many links (by default it stands between GLPI\'s menu and the extra menu); both menus then start below it. Pin, alignment and eye as for the footer; the pencil opens the settings of its appearance, also at the user menu and the footer.', 'menumanager'),
+    ], sections: [
+        {key: 'arrange-filter', title: __('Filter by properties', 'menumanager'), texts: [
+            __('"Filter" next to the search shows only the sections and entries with certain properties – the ones the badges in their rows name, and a few more: own link or section, separator, hidden, embedded website, new tab, text in a dialog, start page, extra menu, header, footer, user menu, tooltip, keyboard shortcut, mark, the limits (profiles, groups, entities, a right, single users, period – also one that is over), required, QR code, number of results, page options, own text colour, icon only, Pro function, plugin, not in GLPI\'s menu and more.', 'menumanager'),
+            __('Type into a field or click it to see the properties, choose them with the mouse or with ↑ / ↓ and Enter. Shown are the entries that have all properties of "With these properties" and none of "Without these properties". What applies to a section applies to its entries too: with "Hidden", a hidden section is shown with all its entries; with "Without: Hidden", it disappears with them. Sections stay visible while they have the properties themselves or hold matching entries.', 'menumanager'),
+            __('The filter works together with the search and the filter by plugin. The number on the button and a line above the list show that a filter is on; "Reset", "Reset filter" or Escape on the button end it. Your browser keeps the filter for the next time.', 'menumanager'),
+            __('"Fixed" belongs to the header and the footer: with it the fixed bars are shown with all their entries.', 'menumanager'),
+        ]},
+        {key: 'arrange-bulk', title: __('Multiple selection', 'menumanager'), texts: [
+            __('The tick box "Multiple selection" at the start of the toolbar shows a box in front of every entry. The bar above the list then hides, shows, moves into a section or deletes (own links and separators) all chosen entries at once; "All" and "None" choose, "Done" ends it.', 'menumanager'),
+            __('"Set properties…" changes a few properties of all chosen entries in one go: how they open, the profiles (add, remove or replace the chosen ones), the groups and the period (Pro functions), the mark, the text colour, and it can remove keyboard shortcuts. Every property stays as it is until you choose something for it.', 'menumanager'),
+            __('Each property is only set where it is possible, by the same rules as in the dialog of an entry – e.g. profiles, groups and periods only for own links and separators, "Embedded" only for own links to other websites. A message says how many entries were changed and how many were skipped, and why. Like every change, it can be undone.', 'menumanager'),
+        ]},
+        {key: 'arrange-cleanup', pro: 'cleanup', title: __('Clean up', 'menumanager'), texts: [
+            __('"Clean up …" in the toolbar (a magic wand) checks the layout in the editor, also with changes not saved yet, and lists what is probably no longer needed or broken, each with direct actions:', 'menumanager'),
+            __('Entries nobody clicked since a day (only while the [[settings-stats|usage statistics]] are switched on): the field "Not clicked since" at their group starts at the beginning of the counting and goes up to today; the list follows each change of the day. "Hide" per entry or "Hide: all". Own entries whose period is over: "Hide" or "Remove the period". Limits to groups, entities, profiles or users that do not exist any more: "Remove them" – if that ends the limit, more users see the entry, so you are asked first; "Hide" keeps it from everybody.', 'menumanager'),
+            __('Links to a saved search, form, article, document or ITIL category that does not exist any more, and own links to a page of this GLPI that does not exist (a page of GLPI, a file, a plugin that is not active – other websites are not asked): "Hide" or "Edit". The same page twice in the main menu: "Show in the list" marks both. Own sections without a link: "Delete" or "Hide".', 'menumanager'),
+            __('A click on the name shows the entry in the list. "…: all" fixes all problems of a kind at once (removing values of limits hides the entries whose limit would end). Every fix is a change in the editor: it can be undone and is only kept with "Save". "Check again" checks the layout as it is now.', 'menumanager'),
+        ]},
+        {key: 'display-usermenu', title: __('Show in the user menu', 'menumanager'), texts: [
+            __('For sections: the section is shown at the end of the user menu (top right) – a line, its name as a heading and its entries – instead of in the main menu. Good for links that are needed now and then, e.g. personal tools or contacts. The pages of its entries keep their breadcrumbs.', 'menumanager'),
+        ]},
+        {key: 'display-description', title: __('Description (tooltip)', 'menumanager'), texts: [
+            __('A short text (at most 200 characters) shown when the mouse rests on the entry in the menu, e.g. what an own link opens or whom to ask. The editor shows it in the tooltip of the name too.', 'menumanager'),
+        ]},
+        {key: 'display-shortcut', title: __('Keyboard shortcut', 'menumanager'), texts: [
+            __('A letter or digit: Alt+Shift and this key opens the entry on every page of GLPI, also for favorites. It does not work while the cursor is in a text field. If several entries have the same key, the first one in the menu opens. The shortcut is shown in the tooltip of the entry.', 'menumanager'),
+            __('Some combinations may already be taken by the browser or by other programs: try the key once after saving.', 'menumanager'),
+        ]},
+        {key: 'display-mark', title: __('Mark', 'menumanager'), texts: [
+            __('A short text (at most 20 characters) next to the name in the menu, e.g. "New" or "Beta" – to point users to a new form or a changed page. With a day in "until" it disappears by itself after that day; without a day it stays until it is removed here. The editor shows an expired mark in grey.', 'menumanager'),
+        ]},
+        {key: 'display-home', pro: 'home', title: __('Start page', 'menumanager'), texts: [
+            __('The page of this entry opens instead of GLPI\'s home page the first time after the login, for everybody this layout applies to – e.g. the ticket list for the support team. Only once per login: "Home" shows GLPI\'s home page afterwards, and a login that leads to another page (e.g. a link in an e-mail) is not redirected.', 'menumanager'),
+            __('Only one entry per layout can be the start page: choosing it here takes it from another one. It works in the layouts of the profiles and in own menus.', 'menumanager'),
+            __('After the trial without an unlocking the start page stays as it is and keeps working, but it cannot be changed.', 'menumanager'),
+        ]},
+        {key: 'display-panel', pro: 'panel', title: __('Show in the extra menu', 'menumanager'), texts: [
+            __('For sections: the section moves from GLPI\'s menu into an extra menu – in wide windows a second column on the other side of GLPI\'s menu, in narrow windows opened by a button left of the user menu. Useful to keep GLPI\'s menu short, e.g. the daily tools on one side and the administration on the other.', 'menumanager'),
+            __('Each user switches the extra menu on or off in their settings ([[settings-panel|tab Personal]]); for users who have it off, the section stays in GLPI\'s menu. Saving a newly marked section switches it on for you.', 'menumanager'),
+            __('The extra menu is a Pro function. After the trial without an unlocking its state is frozen: sections already marked stay in it and it keeps working, but no section can be marked or unmarked any more, its appearance cannot be changed, and the users can no longer switch it on or off – it stays as each of them had it.', 'menumanager'),
+        ]},
+        {key: 'header-bar', pro: 'header', title: __('Header', 'menumanager'), texts: [
+            __('A bar above GLPI\'s top bar, arranged in the section "Header" at the top of the editor: own links, separators and whole sections of the menu ("Show in the header" in the dialog of a section, or drag the section onto it). The entries of such a section open downwards; in the main menu it is no longer shown.', 'menumanager'),
+            __('Buttons in its header row: the eye hides the bar, the pin keeps it at the top of the window while the page scrolls, the alignment buttons place the links (left, middle, right or spread), the arrows put it over the whole width of the page (by default it stands between GLPI\'s menu and the extra menu), and the pencil opens [[appearance-header|its appearance]] in the settings.', 'menumanager'),
+            __('Breadcrumbs, search and user menu: these buttons move the parts of GLPI\'s top bar into the header, where they keep all their functions and can be arranged among the links. "Hide GLPI\'s top bar below" leaves only the header – possible only once the user menu is in it, as it is the only way to change the profile or entity and to log out. At the search, a button makes the field open only with a click on the magnifier, which saves room.', 'menumanager'),
+            __('"Hide the name" in the row of an own link with an icon, a section, the breadcrumbs or the user menu shows only the icon; the name becomes the tooltip. Good for many links in a slim bar.', 'menumanager'),
+            __('The header is shown where GLPI shows its menu as a column; with GLPI\'s menu at the top (horizontal layout), only the user menu goes into it.', 'menumanager'),
+            __('The whole header is a Pro function. After the trial an existing header stays exactly as it is and keeps working in the menu, but nothing of it can be changed: no links, sections or parts of GLPI\'s top bar added, moved or removed, and neither its options nor its appearance. A layout without a header cannot get one.', 'menumanager'),
+        ]},
+        {key: 'footer-bar', title: __('Footer', 'menumanager'), texts: [
+            __('A bar at the end of every page, arranged in the section "Footer" at the bottom of the editor: own links, separators (with a name: a small heading) and whole sections of the menu ("Show in the footer" in the dialog of a section, or drag the section onto it), whose entries open upwards. Entries of the menu can be dragged into it too: an entry of GLPI then becomes an own link to its page and stays in its section.', 'menumanager'),
+            __('The pin keeps it at the bottom of the window – it keeps its own room there, so it never covers anything of GLPI; without the pin it is at the end of the page. Eye, alignment, arrows (whole width: GLPI\'s menu and the extra menu then end above it), "Hide the name" and the pencil work [[header-bar|as in the header]]. A footer without links is not shown.', 'menumanager'),
+        ]},
+    ]},
+    {key: 'links', icon: 'ti ti-link', title: __('Links and targets', 'menumanager'), texts: [
+        __('An own link opens a page of this GLPI (address starting with "/"), another website (https://…), or an e-mail (mailto:…) or phone (tel:…) link, which opens the user\'s mail or phone program.', 'menumanager'),
+        __('Instead of an address, an own link can show a formatted text (tab "Target": "A text in a dialog"), e.g. support hours, phone numbers or instructions: a click shows it in a dialog over the page. Links in it can lead to other texts – an own help.', 'menumanager'),
+        __('[[display-usermenu|"Show in the user menu"]] (dialog of a section, tab "Display") shows the section at the end of the user menu instead of the main menu.', 'menumanager'),
+        __('The buttons at the end of the address field paste from the clipboard (a web address gets https://, an e-mail address mailto:, a phone number tel: if missing), put tel: or mailto: in front, or clear the field.', 'menumanager'),
+        __('[[links-choose|"Choose in GLPI"]] fills in the address for you: a saved search, a form, a new ticket (with type and category already selected), an article of the knowledge base or a document (download). Changes of these objects apply to the menu too.', 'menumanager'),
+        __('Users who may not open such a form, article or document – or may not create tickets – do not see the own link. An entry of GLPI with such a target opens its own page for them.', 'menumanager'),
+        __('A link opens in the same tab, in a new tab, or – for other websites – embedded in GLPI. Embedding only works if the website allows it; many do not. Then open it in a new tab.', 'menumanager'),
+        __('[[links-address|Placeholders]] such as {login} or {email} in links to other websites (and in the subject or text of e-mail links) are replaced with the data of the logged-in user when the link is opened.', 'menumanager'),
+        __('An entry of GLPI can open another page of GLPI, e.g. "Tickets" a saved search "My open tickets". It stays highlighted with its breadcrumbs and buttons. For saved searches, the number of results can be shown next to the name.', 'menumanager'),
+        __('[[links-page-options|Page options]]: fold the menu or hide the navigation when the page is opened from this entry, e.g. for a dashboard that runs on a large display all the time.', 'menumanager'),
+        __('Many pages have more buttons at the top, e.g. "Templates", "Setup" or own pages of a plugin. The button with these sub-pages at an entry adds one of them as an own link right below it. The quick search (Ctrl+K) finds them too.', 'menumanager'),
+    ], sections: [
+        {key: 'links-content', title: __('Address or text', 'menumanager'), texts: [
+            {key: 'links-content-glpi', title: __('A target in GLPI', 'menumanager'), text: __('"A target in GLPI" (own links) shows [[links-choose|"Choose in GLPI"]]: a saved search, a form, a new ticket, an article of the knowledge base or a document, which fills in the address. With "An address" this choice is hidden. A link whose address is such a target opens with this choice.', 'menumanager')},
+            __('"The link opens": an address (a page, a website, an e-mail or phone link) or a text of your own, shown in a dialog over the page. Choose a text for things users only need to read, e.g. support hours, phone numbers or short instructions.', 'menumanager'),
+            __('A text can link to the texts of other own links, which then open in the same dialog. Such links still work when they are hidden in the menu – so several hidden text links make an own help with several pages.', 'menumanager'),
+            __('"Without title" (next to "A text in a dialog") shows the dialog without its heading, e.g. when the text starts with its own heading. While it is not set, a link whose name is hidden in the header or footer ("icon only") opens its text without a title too; once you set the option, your choice counts.', 'menumanager'),
+        ]},
+        {key: 'links-address', title: __('Address and other page', 'menumanager'), texts: [
+            __('Own links: a page of this GLPI starting with "/" (e.g. /front/ticket.php), a website (https://…), an e-mail link (mailto:it@example.com?subject=Help) or a phone link (tel:+41 44 123 45 67; spaces are removed). E-mail and phone links open the user\'s mail or phone program.', 'menumanager'),
+            __('Entries of GLPI: "Other page" makes the entry open another page of this GLPI instead of its own, e.g. "Tickets" a saved search "My open tickets". Unlike hiding the entry and adding an own link, the entry stays highlighted on its pages, with its breadcrumbs and buttons. Empty = the page of GLPI; other websites are not possible here.', 'menumanager'),
+            __('Placeholders in links to other websites: {login}, {user_id}, {email}, {firstname}, {lastname}, {entity_id}, {entity} (name of the active entity) and {language} (e.g. de_DE), e.g. https://wiki.example.com/people/{login}. They are replaced when the link is opened, and only after the host, so the link always goes to the website entered. Keep in mind that these data are sent to that website.', 'menumanager'),
+        ]},
+        {key: 'links-choose', title: __('Choose in GLPI', 'menumanager'), texts: [
+            __('Instead of copying an address, choose the target in GLPI: a saved search (the public ones in the shared layouts, also your private ones in your own menu), a form, a new ticket (optionally with its type and category already chosen, e.g. "Order hardware"), an article of the knowledge base or a document (the link downloads its file).', 'menumanager'),
+            __('The link refers to the object itself, so a renamed form or a new file of the document applies to the menu at once. Users who may not open the object (inactive form, form not allowed for them, article or document they may not see, no right to create tickets) do not see an own link with it; an entry of GLPI then opens its own page.', 'menumanager'),
+        ]},
+        {key: 'links-open', title: __('How a link opens', 'menumanager'), texts: [
+            __('In the same tab, as GLPI\'s own entries, or in a new tab – handy for other websites, so GLPI stays open.', 'menumanager'),
+            __('Embedded in GLPI (own links to other websites only): a page of GLPI with its menu shows the website in a frame, in the whole space next to the menu, so users do not leave GLPI. This only works if the website allows embedding – many do not (most login pages, Microsoft 365, Google Docs). Try it after saving; if the page stays empty, see [[faq-embed|"An embedded website stays empty"]] under [[faq|"Questions and problems"]], or choose "In a new tab".', 'menumanager'),
+            {key: 'links-open-bar', title: __('The line above an embedded website', 'menumanager'), text: __('The line above an embedded website (switch below the choice) offers "Open in a new tab" and, for users who may change this menu, "Edit menu entry", which opens this entry in the editor and goes back to the website after "Apply and save". Switch it off when the website should look like a part of GLPI.', 'menumanager')},
+        ]},
+        {key: 'links-help-target', title: __('How "Help" opens', 'menumanager'), texts: [
+            __('Only for "Help" in the user menu. It opens the help page set in GLPI ([[glpi:config|Setup > General]], "Standard interface help link" and "Simplified interface help link") in the same tab (default, as GLPI), in a new tab, embedded in a page of GLPI, in a dialog over the page, or in a pop-up window (two thirds of the screen; a new tab if the browser blocks pop-ups).', 'menumanager'),
+            __('Embedded and in a dialog only work if that website allows embedding – GLPI\'s own documentation, the default address, does not. Both show "Open in a new tab" as a way out.', 'menumanager'),
+            __('Embedded, it has the same options as an embedded own link: the line with "Open in a new tab" above the website can be switched off, and the [[links-page-options|page options]] (hide the navigation or the footer, collapse or hide the menus) apply to the page that shows it.', 'menumanager'),
+        ]},
+        {key: 'links-qr', pro: 'qr', title: __('QR code', 'menumanager'), texts: [
+            __('"Show QR code" (tab "Target", for links to other websites, e-mail and phone links): on desktop computers a small QR code button appears next to the link in the menu, the extra menu, the user menu, the header and the footer. It shows the QR code of the address; users scan it with their phone to open the website there, call the number or write the e-mail – e.g. a Wi-Fi guide, the support hotline or an app for the phone. A click on the link itself opens it as usual.', 'menumanager'),
+            __('The dialog also shows the address (e-mail and phone links without "mailto:" and "tel:") with a button to copy it, and "Open here", which opens the link as a click on it would (same tab, new tab or embedded). Placeholders such as {login} are already replaced in the code.', 'menumanager'),
+            __('E-mail and phone links open the program the operating system has set up for them (e-mail program, phone app or softphone); without one, "Open here" and a click on the link show nothing – the QR code still works with the phone.', 'menumanager'),
+            __('Phones and tablets show no button (the link opens there directly), nor do links in the header or footer that show only their icon, the quick search (Ctrl+K) and the favorites and pages in the footer or user menu. Pages of this GLPI ("/…") and texts have no QR code: a phone could not open them without the address of the server and a login.', 'menumanager'),
+        ]},
+        {key: 'links-count', pro: 'count', title: __('Number of results', 'menumanager'), texts: [
+            __('For links to a saved search: the number of its results next to the name, e.g. "My open tickets 7" – users see at a glance whether there is work. Counted for each user with their rights and active entities, loaded after the page (the menu is not slowed down) and kept for a minute. Not shown if counting is switched off for the [[glpi:savedsearches|saved search in GLPI]].', 'menumanager'),
+            __('After the trial without an unlocking the numbers already shown stay, but the switch cannot be changed.', 'menumanager'),
+        ]},
+        {key: 'links-page-options', pro: 'embed', title: __('Page options', 'menumanager'), texts: [
+            __('"Hide the navigation" hides the top bar with the breadcrumbs, the search and the user menu (GLPI\'s and the own header), "Collapse the menus" folds GLPI\'s menu to its icons – only when the page is opened from this entry. Example: a dashboard or an embedded website on a large screen that should use the whole window.', 'menumanager'),
+            __('The options are part of the link only: the menu setting of the user is not changed, and the same page opened in another way looks as usual. With the navigation hidden, the user menu (profile, entity, logout) is not on that page – it is back on any other page.', 'menumanager'),
+            __('"Hide the menus" hides GLPI\'s menu and the extra menu on that page: only a strip stays at the edge of the window, and the menu slides out when the mouse reaches it – like the personal setting [[settings-autohide|"Hide menus at the edge of the window"]], but only for this page (the user\'s choices for the header, the footer, the way the menus slide out and the width of the strip still apply). It cannot be combined with "Collapse the menus": switching one on switches the other off. While a menu is out, an embedded website takes no clicks, so moving the mouse onto it hides the menu again. Only with a mouse: on touch screens the menus stay as they are.', 'menumanager'),
+            __('"Hide the footer" leaves the [[footer-bar|footer]] out on that page: the page goes down to the bottom of the window without keeping room for it.', 'menumanager'),
+        ]},
+    ]},
+    {key: 'layouts', icon: 'ti ti-users', title: __('Layouts, profiles and own menus', 'menumanager'), texts: [
+        __('Which menu a user sees: the own menu if there is one, else the layout of the profile, else the layout for all profiles of the interface, else GLPI\'s menu. Favorites are shown at the top of it.', 'menumanager'),
+        __('In the layout for all profiles, own sections, links and separators can be limited to some profiles ([[limits-profiles|"Only for"]]). So one layout can still differ a little per profile.', 'menumanager'),
+        __('They can also be limited to groups (members of a chosen group), to entities (while the user works in a chosen entity or one of its sub-entities, e.g. links for one customer) and to a period ([[limits-period|"Visible from … until …"]], e.g. a survey; only an end: from today). Every limit that is set must match. Expired entries stay in the layout, marked "Expired".', 'menumanager'),
+        __('[[layouts-copy|"Take over the layout of"]] loads another layout of the same interface into the editor as a starting point (not saved yet). [[layouts-copy-to|"Copy to …"]] copies the saved layout to other profiles at once, all of it or only the parts ticked there (main menu, user menu, header, footer, appearance); their former state stays in their versions.', 'menumanager'),
+        __('With the right [[rights|"Own menu"]], users arrange a menu only for themselves ([[glpi:preferences|My settings > My menu]]). Changes of the shared layouts then do not show in their menu; the editor points this out.', 'menumanager'),
+        {key: 'layouts-reset', title: __('Reset a layout', 'menumanager'), text: __('The red button next to the choice of the layout resets the layout shown – "Reset to the menu of GLPI" for all profiles, "Delete own layout" for a profile, "Delete my own menu" for your own menu: it is deleted (after a question), and the next level applies again (the layout for all profiles, GLPI\'s menu or the layout of your profile). Its versions stay, so it can be restored.', 'menumanager')},
+        __('[[layouts-preview|"Preview"]] shows the menu as a profile sees it, including unsaved changes – with sections marked for the extra menu as a second column, and with the appearance of the menus (logo, colours, image, buttons).', 'menumanager'),
+        __('Extra menu: sections with [[display-panel|"Show in the extra menu"]] (in their dialog) are shown in an own menu – in wide windows as a column on the other side of GLPI\'s menu, in narrow windows opened from the bottom by a button left of the user menu; below that width they stay in GLPI\'s menu. Marking a section switches it on in your settings ([[settings-panel|tab Personal]]), where each user can switch it on or off. "Collapse menu" at its bottom folds it to its icons, as in GLPI\'s menu. With [[settings-fold-sync|"Collapse and expand the menus together"]] (tab Personal) both menus fold and unfold at the same time.', 'menumanager'),
+    ], sections: [
+        {key: 'limits', title: __('Who sees an entry (tab "Rights")', 'menumanager'), texts: [
+            __('Own sections, links and separators can be shown to some users only. Nothing chosen in a field = no limit by it; every limit that is set must match (e.g. a chosen group and a chosen entity: members of the group while they work in the entity). Entries of GLPI follow the rights of the profile instead.', 'menumanager'),
+            __('Like hiding, these limits only change the menu: a page stays reachable through its address. To deny access, change the rights of the profile in GLPI.', 'menumanager'),
+        ]},
+        {key: 'limits-profiles', title: __('Only for these profiles', 'menumanager'), texts: [
+            __('In the layout for all profiles: shown only to users working with one of the chosen profiles. An own section is then hidden together with all entries in it. So one layout for everybody can still differ a little per profile, without an own layout for each profile.', 'menumanager'),
+        ]},
+        {key: 'limits-groups', pro: 'limits', title: __('Only for these groups', 'menumanager'), texts: [
+            __('In the shared layouts: shown only to members of a chosen [[glpi:groups|group of GLPI]], e.g. a link to the tools of the network team. The preview shows such entries, as groups depend on the user, not on the profile.', 'menumanager'),
+        ]},
+        {key: 'limits-entities', pro: 'limits', title: __('Only for these entities', 'menumanager'), texts: [
+            __('In the shared layouts: shown only while the user works in a chosen [[glpi:entities|entity]] or one of its sub-entities – e.g. the links of one customer in a service provider\'s GLPI, all in one layout. When the user changes the active entity, the menu changes with it.', 'menumanager'),
+        ]},
+        {key: 'limits-right', pro: 'limits', title: __('Only with the right', 'menumanager'), texts: [
+            __('Shown only to users whose profile has this right of GLPI at this level, e.g. "Changes" – "Create". Useful for links to pages or forms that need the right anyway, so nobody sees a link they cannot use.', 'menumanager'),
+        ]},
+        {key: 'limits-users', pro: 'limits', title: __('Only for / not for these users', 'menumanager'), texts: [
+            __('Single users by the whole name they log in to GLPI with (their login, e.g. "jdoe"; upper and lower case do not matter) – a part of it matches nobody. Type it, or type a part of the login or of the name and choose one of the users suggested. "Only for" shows the entry to these users only (e.g. a link for the head of the department), "Not for" hides it from them. Logins are stored, not ids, so exports and imports work between installations.', 'menumanager'),
+        ]},
+        {key: 'limits-period', pro: 'period', title: __('Visible from … until …', 'menumanager'), texts: [
+            __('Both days included; only "from": from that day on; only "until": from today. E.g. a survey or the inventory of the year. Afterwards the entry disappears from the menu but stays in the editor, marked "Expired", and can be deleted or given a new period. Also in own menus (not in the favorites).', 'menumanager'),
+        ]},
+        {key: 'limits-required', pro: 'required', title: __('Required in own menus', 'menumanager'), texts: [
+            __('Users with an own menu do not get later changes of the shared layouts. A required section, link or separator is added to their menu anyway – a section at the end, an entry at the end of the same section – and they cannot remove it, e.g. a link to report an incident. The other limits still apply.', 'menumanager'),
+        ]},
+        {key: 'limits-whynot', pro: 'whynot', title: __('Who sees it?', 'menumanager'), texts: [
+            __('"Who sees it?" at the bottom of the dialog of a section or entry of the main menu checks whether a user sees it, and lists every reason why not – with the same rules the menu uses: hidden (also its section), limited to other profiles, groups, entities, users or a right of GLPI, a period not begun or over, a target the user may not open (form, article, document, saved search, new ticket), not in GLPI\'s menu of the profile (a right of GLPI is missing, or its plugin is not active), a section without an entry the user sees.', 'menumanager'),
+            __('It checks the layout that applies to the user as saved – unsaved changes of the editor are not part of it (the dialog says so). It names that layout: an own menu of the user (then the shared layouts do not apply, only what they mark [[limits-required|"Required in own menus"]]), the layout of the profile, the one for all profiles or GLPI\'s menu, and whether it is the one in the editor. Notes say what is shown but special, e.g. shown in the footer, or a page of GLPI whose objects the user may not see.', 'menumanager'),
+            __('First you are checked yourself. Type a login or a name to check another user (with GLPI\'s right to see the users): the list below the field suggests matching users with their name and login – choose one with the mouse or with ↑ / ↓ and Enter, or type the whole login and press Enter. Then choose one of the user\'s profiles and entities; "Profile" and "Entity" are locked when the user has only one profile or only one entity. In your own menu you can only check yourself.', 'menumanager'),
+        ]},
+        {key: 'layouts-copy', pro: 'copy', title: __('Take over and copy layouts', 'menumanager'), texts: [
+            __('"Take over the layout of" (below the choice of the layout) loads another layout of the same interface into the editor as a starting point – nothing is saved until you click "Save". The field appears only when another layout of this interface is saved (the one for all profiles or one of a profile) and you may change the layouts; an own menu has none – it starts from the layout of its profile anyway.', 'menumanager'),
+            {key: 'layouts-copy-to', title: __('Copy to …', 'menumanager'), text: __('"Copy to …" copies the saved layout shown here (not unsaved changes) to other profiles of the same interface at once. The ticks choose what is copied – main menu, user menu, header, footer, appearance – e.g. only the appearance; the rest stays as it is there. The former state of each layout stays in its versions. A profile without an own layout starts from the layout that applies to it.', 'menumanager')},
+        ]},
+        {key: 'layouts-templates', title: __('Templates', 'menumanager'), texts: [
+            __('"Templates …" (next to "Export") and "Start from a template" (below the choice of the layout, while nothing is saved yet) offer ready layouts of the main menu as a start: "Service desk" (tickets, problems, changes, the knowledge base, an own section "My work" with the planning, notes and saved searches), "Asset management" (assets, licences, contracts, suppliers, …), "Tickets only", "Administration", and for the simplified interface "Simple self-service".', 'menumanager'),
+            __('Loading one replaces the sections of the main menu in the editor, also the own sections and links; the user menu, the header, the footer and the appearance stay. Sections and entries the template does not name are hidden, not deleted, so they can be shown again with the eye ("Administration" keeps them shown). What this GLPI does not have (another version, no right of the profile) is left out. Nothing is saved until you click "Save"; "Undo" and the preview work as for every change.', 'menumanager'),
+        ]},
+        {key: 'layouts-preview', title: __('Preview', 'menumanager'), texts: [
+            __('Shows the menu as users of a profile see it, with the changes not saved yet; entries the profile has no right to are left out. Sections of the extra menu appear as a second column, header and footer above and below the menus, all in their appearance.', 'menumanager'),
+            __('Limits by groups, entities, users or a right depend on the user, not on the profile: such entries are shown. The period is checked.', 'menumanager'),
+        ]},
+    ]},
+    {key: 'favorites', icon: 'ti ti-star', title: __('Favorites', 'menumanager'), texts: [
+        __('With the right "Own menu", the star next to the breadcrumbs adds the current page with its filters to your favorites – shown at the top of GLPI\'s menu, or where you put them in your settings ([[settings-favorites|"Favorites"]], tab Personal): at the top of the extra menu, in the footer bar or in the user menu. A second click removes it.', 'menumanager'),
+        __('Choose "My favorites" at the top of the editor to rename, sort or delete them, or to add links.', 'menumanager'),
+        __('"Recently viewed" lists the last objects you opened (tickets, computers, …), without adding them – by default below the favorites, or where you put it in your settings ([[settings-recent-place|"Recently viewed"]], tab Personal). There it can also be cleared, and its recording switched off ([[settings-recent|"Record recently viewed objects"]]).', 'menumanager'),
+        __('"Frequently visited", a small grey group at the end of your favorites (it goes with them wherever they are shown), shows up to 5 pages of the menu you open most – by itself. The star next to one of them takes it into your favorites. It follows what you do now: pages you no longer open drop out after a few weeks. The clicks are counted only for you and nobody else sees them, also not in the usage statistics. Switched off or forgotten in your settings ([[settings-frequent|tab Personal]]).', 'menumanager'),
+    ]},
+    {key: 'versions', icon: 'ti ti-history', title: __('Versions, export and import', 'menumanager'), texts: [
+        __('Every save keeps a version. Below the list you can restore a version, name it (named versions are kept for good) or delete versions – one, the unnamed ones or all.', 'menumanager'),
+        __('Below the versions: who saved the chosen version and what it changed compared to the layout before it, e.g. "3 renamed, 1 added, 2 hidden" (added and removed: own sections, links and separators; "Compare" lists the details). Versions saved before this was recorded show "–".', 'menumanager'),
+        __('Settings, tab General: [[settings-sync|"Synchronise with other installations"]] keeps other installations on the layouts of one source automatically (they fetch them; own menus and favorites stay).', 'menumanager'),
+        __('The menu "Export / Import" (next to the choice of the layout, after "Settings") has two groups. "Only the layout chosen above": "Export this layout" downloads it as a file, "Import into this layout" loads such a file and saves it, e.g. from a test system to production, also between GLPI 11 and 12. "All layouts and settings": the same with all layouts and the settings of the plugin in one file; "Export all layouts with own menus" also takes the own menus, personal settings and favorites of the users. A profile or user is the one with the same id if its name matches, else the only one with the same name; with several of that name you choose in a dialog, without a choice the layout is left out. Other layouts stay as they are. Profiles, saved searches, forms, articles and documents are found again by their names; what is missing is hidden and listed.', 'menumanager'),
+        __('Profiles are found only among the profiles of the same interface (standard or simplified). Own menus, favorites and settings of other users need the right to change the configuration of GLPI too. An entry hidden because none of its profiles exists here is marked "Limited to profiles not found here": choose its profiles again – shown again as it is, all profiles would see it.', 'menumanager'),
+    ], sections: [
+        {key: 'versions-compare', pro: 'compare', title: __('Compare and name versions', 'menumanager'), texts: [
+            __('"Compare with the editor" (the button with the two arrows below the list of versions) lists what differs between the chosen version and the layout in the editor, also with changes not saved yet. The pencil next to it gives the chosen version a name; named versions are kept for good.', 'menumanager'),
+            __('After the trial without an unlocking both buttons only show the note on Pro; restoring and deleting versions keep working.', 'menumanager'),
+        ]},
+    ]},
+    {key: 'appearance', icon: 'ti ti-palette', appearance: true, title: __('Appearance and settings', 'menumanager'), texts: [
+        __('The button "Settings" (gear, next to the choice of the layout) opens the settings. [[appearance-personal|Tab "Personal"]], only for you: what Enter brings about in the dialog, the extra menu, whether the menus are collapsed together, where the favorites and "Recently viewed" are shown and the menus hiding at the edge of the window. With the right "Update" also the tab for all users [[appearance-general|"General"]] (versions kept per layout, usage statistics, reset everything). The tabs [[appearance-glpi|"GLPI menu"]], [[appearance-user|"User menu"]], [[appearance-panel|"Extra menu"]], [[appearance-header|"Header"]] and [[appearance-footer|"Footer"]] set the appearance of the layout chosen in the editor; it is saved with the layout.', 'menumanager'),
+        __('The appearance belongs to the layout, like its sections: for all profiles, for a profile or for your own menu. Each tab has its own switch [[appearance-own|"Own appearance for this layout"]]: off, that part (e.g. only the extra menu) takes the appearance of the next level (own menu → profile → all profiles → GLPI) and the tab only says where it comes from; the other tabs stay as they are.', 'menumanager'),
+        __('The preview shows a change of the appearance at once, GLPI after the menu is saved. Logos and background images are uploaded and checked as soon as they are chosen.', 'menumanager'),
+        __('Own logos, background images and imported files are checked for malicious code (and with ClamAV, if the server has it); such files are refused.', 'menumanager'),
+    ], sections: [
+        {key: 'appearance-personal', title: __('Personal', 'menumanager'), texts: [
+            __('Only for you: [[settings-enter|what Enter brings about in the edit dialog]], [[settings-panel|the extra menu]] (switching it off while sections are marked for it asks first), [[settings-fold-sync|whether the menus are collapsed together]], where [[settings-favorites|the favorites]] and [[settings-recent-place|"Recently viewed"]] are shown, [[settings-frequent|"Frequently visited"]], [[settings-recent|whether recently viewed objects are recorded]] and [[settings-autohide|the menus hiding at the edge of the window]].', 'menumanager'),
+        ]},
+        {key: 'settings-enter', sub: true, title: __('Enter key in the edit dialog', 'menumanager'), texts: [
+            __('What pressing Enter in a text field of the edit dialog brings about: "Apply only" (default) keeps the change in the editor until you click "Save" – handy when you change many entries in a row and save once at the end; "Apply and save" takes the change and saves the whole menu at once.', 'menumanager'),
+            __('Changes only applied are not saved yet: the [[layouts-preview|"Preview"]] shows the menu with them, so you can look at them before you save.', 'menumanager'),
+        ]},
+        {key: 'settings-panel', sub: true, pro: 'panel', title: __('Extra menu', 'menumanager'), texts: [
+            __('On: sections marked [[display-panel|"Show in the extra menu"]] are shown in an own menu; off: all sections stay in GLPI\'s menu. Each user decides this for themselves while the Pro functions are tried or unlocked.', 'menumanager'),
+            __('Switching it on alone shows nothing: the extra menu only shows sections marked for it. Open the dialog of each section that should go there (pencil), tab "Display", and switch on [[display-panel|"Show in the extra menu"]], then save. Without such a section there is no extra menu, also not for your favorites.', 'menumanager'),
+            __('Switching it off while sections are marked for it, or while your favorites or "Recently viewed" are placed in it, asks first and names them: the sections go back into GLPI\'s menu, the favorites and "Recently viewed" into the user menu.', 'menumanager'),
+            __('After the trial without an unlocking the state of the extra menu is frozen: it stays on or off for each user as it is, with the sections marked for it, and neither this switch nor the width below can be changed any more.', 'menumanager'),
+            {key: 'settings-panel-width', title: __('Extra menu as a column from', 'menumanager'), text: __('"Extra menu as a column from": the width of the window from which it is a column on the other side of GLPI\'s menu (default 1400 px). Between 992 px and this width its sections stay in GLPI\'s menu; below 992 px a button left of the user menu opens it from the bottom. Choose a smaller width for small screens, a larger one if the page gets too narrow with two columns.', 'menumanager')},
+            __('In narrow windows the extra menu opens from the bottom above the page; GLPI\'s top bar scrolls with the page.', 'menumanager'),
+        ]},
+        {key: 'settings-fold-sync', sub: true, title: __('Collapse and expand the menus together', 'menumanager'), texts: [
+            __('Yes: "Collapse menu" in GLPI\'s menu or in the extra menu folds or unfolds both, and the extra menu follows the state of GLPI\'s menu. Only while the extra menu is switched on and shown as a column.', 'menumanager'),
+        ]},
+        {key: 'settings-favorites', sub: true, title: __('Favorites', 'menumanager'), texts: [
+            __('Where your favorites are shown, together with [[settings-frequent|"Frequently visited"]] (a part of them): "GLPI menu" (default) at its top, "Extra menu" at its top, "Footer" at the left end of the footer bar (the links of the footer follow them; "Recently viewed" can take its right end), or "User menu" as an expandable entry at the top right that stays open or closed as you left it.', 'menumanager'),
+            __('"Extra menu" is only offered while your layout has sections marked for it, and locked while the extra menu is switched off above; "Footer" only while your layout has a footer bar. A place you do not have (any more) shows them in the user menu.', 'menumanager'),
+            __('In the footer bar and the user menu each group has a small caption with its mark (star, flame, clock); its tooltip says it comes from the Menu Manager. Where the names do not fit into one row of the footer, and in narrow windows, only their icons are shown (the name as tooltip); on phones the footer wraps into further rows. Keyboard shortcuts of the favorites work wherever they are shown.', 'menumanager'),
+        ]},
+        {key: 'settings-frequent', sub: true, title: __('Frequently visited', 'menumanager'), texts: [
+            __('On (default): your clicks on entries of the menu are counted, and the pages you open most (up to 5, not the ones already among your favorites) are shown as a small grey group at the end of your favorites – a part of them, so it goes where they go (see [[settings-favorites|"Favorites"]]): in GLPI\'s menu or the extra menu below them, in the footer bar right after them, in the user menu below its heading in their list. The star next to such a page takes it into your favorites.', 'menumanager'),
+            __('The counts fade by half every week, so the group follows what you do now; a page not opened for a few weeks drops out. They are stored only for you, are not part of the usage statistics and nobody else sees them – also not administrators in the editor. Off: nothing is counted or shown. "Forget" deletes the counts.', 'menumanager'),
+            __('Only for users with the right "Own menu", as the star adds to the favorites.', 'menumanager'),
+        ]},
+        {key: 'settings-recent', sub: true, title: __('Record recently viewed objects', 'menumanager'), texts: [
+            __('On (default): the last 8 objects you opened (tickets, computers, …) are remembered, newest first – without adding them to the favorites. Only objects you may still see are shown, with their current name; where, is set with [[settings-recent-place|"Recently viewed"]]. Off: nothing is recorded and the list is not shown. "Clear the list" empties it.', 'menumanager'),
+        ]},
+        {key: 'settings-recent-place', sub: true, title: __('Recently viewed', 'menumanager'), texts: [
+            __('Where the list of the objects you opened last is shown: "Like the favorites" (default) where your favorites are (see [[settings-favorites|"Favorites"]]) – below them in GLPI\'s menu or the extra menu, at the right end of the footer bar, or as an expandable entry of its own in the user menu; or a place of its own: at the top of GLPI\'s menu or of the extra menu, at the right end of the footer bar or in the user menu. "None (not shown)" shows it nowhere.', 'menumanager'),
+            __('"Extra menu" and "Footer" only while you have them, as for the favorites; a place you do not have (any more) shows it in the user menu. Locked while [[settings-recent|"Record recently viewed objects"]] is off: nothing is recorded then.', 'menumanager'),
+        ]},
+        {key: 'settings-autohide', sub: true, title: __('Hide menus at the edge of the window', 'menumanager'), texts: [
+            __('Each menu ticked here shows only a strip at the edge of the window (2, 4 or 8 px). With the mouse on it the menu slides out after a short pause (so passing by does not open it) and hides again when the mouse leaves. More room for the page, e.g. on small screens.', 'menumanager'),
+            __('"The menu lies over the content" covers the page while it is out, "The menu pushes the content aside" makes room for it. Only with a mouse: on touch screens the menus stay as they are, and GLPI\'s menu only hides where it is a column (from 992 px).', 'menumanager'),
+            __('The footer bar only hides at the bottom edge of the window while it is fixed there (pin in its row in the editor); otherwise its strip is at the end of the page and only shows once you have scrolled there.', 'menumanager'),
+            __('With a thin strip (2 px) the mouse easily goes past the edge, e.g. onto a taskbar right next to the window. So a menu also slides out when the mouse leaves the window over its edge, and stays out until the mouse is back in the window and moves away from it.', 'menumanager'),
+        ]},
+        {key: 'appearance-general', admin: true, title: __('General', 'menumanager'), texts: [
+            __('For all users: how many versions are kept per layout, and what the Menu Manager takes in the database and on the server.', 'menumanager'),
+            __('[[settings-stats|Usage statistics]] (tab General): how often each menu entry was clicked, for all users together – not who or when. The number is shown next to each entry of the shared layouts, so you see what nobody uses. "Reset counts" starts again.', 'menumanager'),
+            {key: 'appearance-general-reset', title: __('Reset everything', 'menumanager'), text: __('"Reset everything" deletes all layouts, versions, own menus, favorites and settings of the Menu Manager. Before that, and when the plugin is uninstalled, a backup is made automatically; the editor then offers to restore or discard it.', 'menumanager')},
+        ]},
+        {key: 'settings-versions', sub: true, admin: true, pro: 'versions', title: __('Versions kept per layout', 'menumanager'), texts: [
+            __('How many unnamed versions each layout keeps (default 5, at most 30). Older ones beyond this number are removed in all layouts as soon as the setting is saved, and whenever a layout is saved; named versions are always kept. Versions are stored compressed, so even many of them take little room.', 'menumanager'),
+            __('More than 5 versions are a Pro function: without the Pro functions each layout keeps at most 5 unnamed versions, whatever is set here; the field does not go higher (trying it shows the note of the Pro function) and the server refuses more. Versions beyond 5 kept during the trial are removed when the editor is opened. The setting itself stays and applies again once they are unlocked. Named versions are kept as before.', 'menumanager'),
+        ]},
+        {key: 'settings-stats', sub: true, admin: true, pro: 'stats', title: __('Usage statistics', 'menumanager'), texts: [
+            __('How often each menu entry was clicked, as a sum for all users together – not who or when. The editor shows the number next to each entry of the shared layouts ("12×"): the layout of a profile the clicks of that profile, the layout for all profiles those of all. Counted are the entries of GLPI\'s menu and the extra menu, the own links of the header and the footer and the entries of the user menu (not the choices of profile and language). Clicks on favorites and recently viewed objects do not count, wherever they are shown.', 'menumanager'),
+            __('While counting, [[arrange-cleanup|"Clean up …"]] lists every entry nobody clicked since a day you choose and hides them; "Undo" takes it back, "Save" keeps it. "Reset counts" starts a new period.', 'menumanager'),
+            __('After the trial without a licence no clicks are counted any more and the switch is locked; the counts so far stay visible and can still be reset.', 'menumanager'),
+        ]},
+        {key: 'settings-sync', sub: true, admin: true, pro: 'sync', title: __('Synchronise with other installations', 'menumanager'), texts: [
+            __('One installation is the source, where the layouts are changed. The others fetch its layouts and the settings of the plugin and overwrite their own – in the interval set for [[glpi:synccron|GLPI\'s automatic action "sync"]] ([[glpi:crontasks|Setup > Automatic actions]]; default 15 minutes; GLPI\'s cron must run there) or with "Fetch now". Profiles are found by their names. A layout reset at the source (also with "Reset everything" there) is reset on the others too. The note at the top of the editor of such an installation says when it synchronised last; "Synchronise now" next to it (or "Fetch now" in the settings) fetches at once and loads the page again if something changed. Own menus, favorites and personal settings are never synchronised.', 'menumanager'),
+            {key: 'settings-sync-key', title: __('Key of the synchronisation', 'menumanager'), text: __('Key: the same key on all installations, at least 32 characters. Create it at the source ("New key", then copy it) and enter it on the others. It opens all layouts, so keep it secret; a new key stops the others until it is entered there too. Address of the source: its final address, as redirects are not followed.', 'menumanager')},
+            {key: 'settings-sync-options', title: __('Options of the synchronisation', 'menumanager'), text: __('"Allow self-signed certificates": the certificate of the source is not checked – only in your own network, as elsewhere somebody could pose as the source. "Also delete layouts deleted at the source" (off by default): also the layouts made here that the source does not have are deleted (layouts that came from the source and were reset there are deleted in any case); their versions stay, so they can be restored.', 'menumanager')},
+            __('On each installation where the trial has ended without a licence, the synchronisation stops – a source hands out no layouts, a target fetches none – and its settings are locked; they are kept and work again after unlocking.', 'menumanager'),
+            {key: 'settings-sync-locked', title: __('Layouts from the source are read-only', 'menumanager'), text: __('On an installation that fetches, the layouts the synchronisation brought are edited at the source only: the editor shows them locked (no dragging, no edit dialog, no saving, importing, resetting or restoring; their appearance locked in the settings), and the note at the top links to the editor of the source. Buttons that would change them only say why. Layouts that never came from the source, own menus, personal settings, the licence and the settings of the synchronisation stay free. Switching the synchronisation off makes the layouts local again, so they can be changed here.', 'menumanager')},
+        ]},
+        {key: 'appearance-glpi', design: true, title: __('GLPI menu', 'menumanager'), texts: [
+            __('Appearance of the menu: GLPI\'s logo, no logo or [[appearance-logo|an own logo]] (PNG only, at most 2 MB). Its background must be transparent or have the colour of the menu – otherwise it is refused with the reason.', 'menumanager'),
+            __('An own background colour replaces the colour of each user\'s palette; the text colour follows automatically, so it stays readable. [[appearance-image|A background image]] (PNG or JPEG) covers the menu, with the menu colour over it as chosen, so the entries stay readable. The extra menu can take its logo, colour and image from GLPI\'s menu ([[appearance-like|"Like GLPI\'s menu"]]). The font size and the position of the menu (left or right) can be changed too, and [[appearance-buttons|the buttons "Find menu"]] (Ctrl+Alt+G still opens the menu search) and "Collapse menu" (with [[settings-fold-sync|"Collapse and expand the menus together"]] the other button folds both) can be hidden.', 'menumanager'),
+            __('[[appearance-flyout|"Menus shown next to the folded menu"]]: the entries of a section, shown next to the menu while it is folded – in the colour of the menu (default), like GLPI (light) or in an own colour.', 'menumanager'),
+            __('[[appearance-side|Position of the menu]]: on the left (as GLPI) or on the right – for the menu as a column in wide windows.', 'menumanager'),
+        ]},
+        {key: 'appearance-own', design: true, sub: true, title: __('Own appearance for this layout', 'menumanager'), texts: [
+            __('Each tab (GLPI menu, user menu, extra menu, header, footer and the own CSS in the tab "Expert") has its own switch; it only concerns its own tab. Off: this part takes the appearance of the next level – own menu → layout of the profile → layout for all profiles → GLPI; the tab only says where it comes from. On: this part gets an appearance of its own, starting from the inherited one. It is saved with the layout ("Save"), so it is part of its versions, its export and "Copy to".', 'menumanager'),
+            __('Switching a part off keeps its own settings: they are saved with the layout but not used, and switching the part on again brings them back – also after saving. Only when every part is switched off does the layout have no own appearance left, and nothing is kept after saving.', 'menumanager'),
+        ]},
+        {key: 'appearance-scroll', design: true, sub: true, title: __('Scrollbars', 'menumanager'), texts: [
+            __('Each tab has its scrollbars: GLPI\'s menu, the extra menu, the opened user menu and the menus opened from the header and the footer. "Automatic" (default) draws the bar in a faded text colour of that part – lighter on a dark, darker on a light background – on a transparent track. "Own colours" sets the colour of the bar and of the track (or a transparent track); "Narrow scrollbars" makes them thinner. Browsers without these settings (old ones) keep their own scrollbars. Free, no Pro function.', 'menumanager'),
+        ]},
+        {key: 'appearance-logo', design: true, sub: true, title: __('Logo', 'menumanager'), texts: [
+            __('GLPI\'s logo, no logo or an own one: PNG, at most 2 MB, scaled down to 400 × 200 px. Its edges must be transparent or have the background colour of the menu, otherwise it is refused with the reason – a logo on a white rectangle looks wrong on a coloured menu. With a background image in the menu it must be transparent.', 'menumanager'),
+            {key: 'appearance-logo-own', pro: 'logo', title: __('Own logo', 'menumanager'), text: __('Only an own logo needs Pro; GLPI\'s logo, no logo and "Like GLPI\'s menu" can always be chosen. After the trial without an unlocking an own logo stays as it is, but no new one can be chosen.', 'menumanager')},
+        ]},
+        {key: 'appearance-like', design: true, sub: true, title: __('"Like GLPI\'s menu" and similar choices', 'menumanager'), texts: [
+            __('The colour, image or font size is taken from that menu and follows its later changes – so all menus can be changed in one place. "Like the extra menu" is offered only while the extra menu is switched on ([[settings-panel|tab Personal]]). An own colour replaces the colour of each user\'s palette; the text colour follows (dark or light), so it stays readable.', 'menumanager'),
+        ]},
+        {key: 'appearance-image', design: true, sub: true, pro: 'appearance', title: __('Background image and overlay', 'menumanager'), texts: [
+            __('PNG or JPEG, at most 5 MB, covering the whole menu; larger images are scaled down. Choose a calm image: the entries are written on it.', 'menumanager'),
+            __('"Overlay on the image" lays the colour of the menu over the image at 25, 50 or 75 percent – the stronger, the more readable the text, e.g. light text on a light image. An image "like GLPI\'s menu" comes with the overlay of that menu.', 'menumanager'),
+        ]},
+        {key: 'appearance-flyout', design: true, sub: true, title: __('Menus shown next to the folded menu', 'menumanager'), texts: [
+            __('When a menu is folded to its icons, the entries of a section open next to it. Their colour: the colour of the menu (default), like GLPI (light, the colours of the menu swapped) or an own colour (the text colour follows).', 'menumanager'),
+        ]},
+        {key: 'appearance-buttons', design: true, sub: true, title: __('"Find menu" and "Collapse menu"', 'menumanager'), texts: [
+            __('Hides GLPI\'s buttons at the top and at the bottom of the menu, for a calmer menu. Only the buttons go: the menu search still opens with Ctrl+Alt+G (Mac: Option+Command+G), and a folded menu stays folded. With [[settings-fold-sync|"Collapse and expand the menus together"]] (tab Personal) the button of the other menu folds and unfolds both.', 'menumanager'),
+        ]},
+        {key: 'appearance-side', design: true, sub: true, title: __('Position of the menu', 'menumanager'), texts: [
+            __('Left (as GLPI) or right – where GLPI shows the menu as a column (windows from 992 px, languages written from left to right); the extra menu then goes to the other side. Users who chose the menu at the top in [[glpi:preferences|GLPI\'s preferences]] keep it there.', 'menumanager'),
+        ]},
+        {key: 'appearance-user', design: true, title: __('User menu', 'menumanager'), texts: [
+            __('The user menu (top right, tab "User menu") can get an own background colour, a background image and another font size, each also like GLPI\'s menu or – with the extra menu switched on – like the extra menu; no logo. While the extra menu is off, its tab offers to switch it on.', 'menumanager'),
+        ]},
+        {key: 'appearance-panel', design: true, pro: 'panel', title: __('Extra menu', 'menumanager'), texts: [
+            __('Only while the extra menu is switched on ([[settings-panel|tab "Personal"]]): logo, colour, background image and font size as for GLPI\'s menu, each also "like GLPI\'s menu", its own buttons "Find menu" and "Collapse menu" and the colour of its menus next to the folded menu.', 'menumanager'),
+        ]},
+        {key: 'appearance-header', design: true, pro: 'header', title: __('Header', 'menumanager'), texts: [
+            __('The header gets its background colour (light by default, like GLPI\'s top bar), a background image and the font size – each also [[appearance-like|"like GLPI\'s menu"]], "like the extra menu" or "like the user menu" – and [[appearance-height|its height]].', 'menumanager'),
+        ]},
+        {key: 'appearance-footer', design: true, title: __('Footer', 'menumanager'), texts: [
+            __('The footer gets its background colour (grey by default), a background image and the font size like the user menu – each also [[appearance-like|"like GLPI\'s menu"]], "like the extra menu" or "like the user menu" – and [[appearance-height|its height]].', 'menumanager'),
+        ]},
+        {key: 'appearance-height', design: true, sub: true, title: __('Height of the header and the footer', 'menumanager'), texts: [
+            __('Header 32 to 64 px (default 48), footer 24 to 64 px (default 40); other values are adjusted. Links that do not fit side by side wrap to a second line, and the bar grows by itself. The links themselves are arranged in the editor (sections "Header" and "Footer").', 'menumanager'),
+        ]},
+        {key: 'appearance-info', title: __('Support', 'menumanager'), texts: [
+            __('The tab "Support" shows the versions of the Menu Manager and of GLPI, the languages the Menu Manager is translated into and its license (GPL v3) with a link to its text – for German users also to an unofficial translation; only the English original is legally binding.', 'menumanager'),
+        ]},
+        {key: 'appearance-support', pro: 'support', sub: true, title: __('Send a support request', 'menumanager'), texts: [
+            __('Problem or question? "Send a support request" in the tab "Support" sends it to Developer Labs, with the versions and settings shown before sending – only if you agree. You get a support ID and, by e-mail, a confirmation of receipt. Support is always paid: support requests need a paid unlocking of the Pro functions, also during the trial; without it the button only says so, and real bugs can be reported as an issue on GitHub (link below the button).', 'menumanager'),
+        ]},
+        {key: 'appearance-licence', admin: true, title: __('Licence', 'menumanager'), texts: [
+            __('The tab "Licence" (only for administrators who may change GLPI\'s configuration) shows the state of the Pro functions and the fields for the licensee and the licence key (see [[pro|the questions about Pro functions]]). The field of the key shows the key stored in full (e.g. to copy it – a licence applies to one installation only). The X in a field empties it; the clipboard button in the field of the key pastes the key copied before (if the browser does not allow it, paste with Ctrl+V). The licensee entered is kept, also if the key was refused or the licence is removed, so it need not be typed again. Below them the instance ID of this GLPI, for information: it is sent with support requests. The settings remember the tab used last; "Enter licence key" in a note about Pro opens this tab directly.', 'menumanager'),
+            __('"See all Pro functions" sends only the version of the Menu Manager and the number of users set up (a number, no names) to the website of Developer Labs, so it can suggest the licence that fits.', 'menumanager'),
+        ]},
+        {key: 'settings-own-css', admin: true, pro: 'own_css', title: __('Expert: own CSS', 'menumanager'), texts: [
+            __('Own CSS changes single parts of the menus beyond the settings of the other tabs, e.g. rounded entries or another font. Choose the part (what it changes, its CSS class in brackets; a dot marks parts with own CSS). "GLPI default" and "Menu Manager" show the rules of the stylesheets of GLPI and of the Menu Manager that apply to it on this page now; typing in them switches to "Own CSS" and takes the text shown as a template (comments are removed when saving).', 'menumanager'),
+            __('The last chosen part and view stay chosen, also after reloading the page. Declarations with a CSS variable that cannot be used in own CSS (not defined for this part, or an image with a relative address such as GLPI\'s logo) are taken as a comment and have no effect.', 'menumanager'),
+            __('It belongs to the appearance of the layout: with its switch [[appearance-own|"Own appearance for this layout"]] (in this tab) off it is inherited from the next level. It shows on this page at once, is saved with the layout by "Save" (with its versions and export) and needs the right to change the layouts and GLPI\'s configuration – others keep the own CSS of a layout when they save, import or copy it.', 'menumanager'),
+            __('Only declarations "property: value;" are allowed – no selectors, no braces, no @rules, no backslashes and no external addresses; url() only for images of the image store (an address ending in /plugins/menumanager/image/<name>). Anything else is left out, at most 2000 characters per part. The rules are applied with a higher priority than GLPI\'s ("html body" in front of the class), without "!important" – add it yourself where a rule of GLPI still wins.', 'menumanager'),
+            __('Example for "Entries of a section": border-radius: 8px; font-weight: 600; letter-spacing: .02em;', 'menumanager'),
+            __('"Remove all own CSS" (on the right of the three views) empties the own CSS of all parts at once, after a question; like every change in the settings it is taken with "Save" – "Cancel" keeps it.', 'menumanager'),
+        ]},
+        {key: 'settings-own-css-tips', admin: true, sub: true, title: __('Tips for own CSS', 'menumanager'), texts: [
+            __('Finding what to change: right-click the part in the menu and choose "Inspect". The developer tools of the browser show its CSS properties and let you try values; copy the ones you want into "Own CSS".', 'menumanager'),
+            __('Colours that follow the palette of each user, also dark ones: GLPI\'s variables, e.g. "color: var(--tblr-primary);" or "background-color: var(--tblr-bg-surface);". A fixed colour such as #ffffff looks the same in every palette.', 'menumanager'),
+            __('When a rule of GLPI still wins (it is more specific or marked "!important"): add "!important" to your declaration, e.g. "background-color: #1e3a5f !important;".', 'menumanager'),
+            __('Sizes and spacing in rem rather than px (e.g. "padding: .5rem 1rem;"): they grow with the font size, so the menus still fit when the font size of a menu is changed in its tab.', 'menumanager'),
+            __('Images: url() only takes images of the image store of the Menu Manager. Choose the image as a background image in one of the tabs of the appearance first; its address (shown by "Inspect" on that menu) ends in /plugins/menumanager/image/ followed by its name.', 'menumanager'),
+            __('Only the part itself can be styled, no states such as ":hover"; for the current page there are own parts ("Section of the current page", "Entry of the current page").', 'menumanager'),
+            __('Trying is safe: everything shows on this page at once, "Cancel" undoes it, "Remove all own CSS" empties all parts, and an earlier state comes back with the versions of the layout.', 'menumanager'),
+        ]},
+        {key: 'settings-hints', admin: true, title: __('Expert: hints', 'menumanager'), texts: [
+            __('"Hide Pro hints": the badges "PRO", the crowns at the Pro buttons, the button "Pro functions" and the hints about the Pro functions disappear from the editor and its help – for all users of this GLPI. Only with a valid bought licence for at least as many users as this GLPI has: during the trial, after the trial or the licence has ended and with more users than the licence is for, the switch is locked (a click says why) and hints hidden before show again – the setting itself is kept. The warnings before a licence runs out or when it is for fewer users than GLPI has, and the block "Pro functions" in the tab Info, stay.', 'menumanager'),
+            __('"Show hidden hints again" (only for you): a switch that is on while no hint is closed for good, and off as soon as you close one with "Do not show again" (e.g. the one that hiding only changes the menu). Switched on and saved with "Save", the closed hints show again (the page is loaded again for it, unless the menu has unsaved changes); switched off and saved, all of them are closed.', 'menumanager'),
+        ]},
+    ]},
+    {key: 'rights', icon: 'ti ti-lock', title: __('Rights', 'menumanager'), texts: [
+        __('[[glpi:profiles|Administration > Profiles]] > Menu Manager: "Read" opens the editor and shows the layouts, "Update" changes them (with their user menu, footer and appearance), "Own menu" lets users arrange a menu only for themselves (also with an own appearance).', 'menumanager'),
+        __('Changed rights apply after the users log in again. "Reset everything" also needs the right to change GLPI\'s configuration.', 'menumanager'),
+    ]},
+    {key: 'pro', icon: 'ti ti-crown', admin: true, title: __('Pro functions', 'menumanager'), questions: [
+        {key: 'faq-pro-what', q: __('What are Pro functions?', 'menumanager'), a: __('Functions mostly larger organisations need. They are marked with a badge "PRO" next to their name (after the "?" of the help), buttons with a small crown at their corner: red while they are not unlocked, green once they are. A click on a badge (the one at the top of the editor: all Pro functions) says what applies on this installation and lists more Pro functions. Everything else is free, without limits – arranging, renaming and hiding entries, own sections and links, profiles, own menus, favorites, the user menu, the footer, colours and font sizes, versions (up to 5 per layout), export and import.', 'menumanager')},
+        {key: 'faq-pro-which', q: __('Which functions are Pro functions?', 'menumanager'), a: __('These ones:', 'menumanager'), items: [
+            __('Synchronising several installations', 'menumanager'),
+            __('Usage statistics (counting clicks) and the unused entries in "Clean up …"', 'menumanager'),
+            __('Limits by groups, entities, a right of GLPI and single users (profiles stay free), "Visible from … until …" and "Required in own menus"', 'menumanager'),
+            __('"Copy to …" other layouts, comparing and naming versions (restoring and deleting them stay free)', 'menumanager'),
+            __('"Who sees it?" for a user, and "Clean up …" (unused, expired and broken entries)', 'menumanager'),
+            __('The own header (as a whole: its links, sections, parts of GLPI\'s top bar, options and appearance), embedded websites with their page options, "Show QR code"', 'menumanager'),
+            __('The extra menu: sections shown in a second menu, its appearance', 'menumanager'),
+            __('More than 5 versions per layout (up to 30)', 'menumanager'),
+            __('Own logos and background images of the menus, own CSS (tab Expert)', 'menumanager'),
+            __('An entry as the start page after the login, the number of results of saved searches next to the entry', 'menumanager'),
+            __('Support requests to Developer Labs', 'menumanager'),
+        ]},
+        {key: 'faq-pro-trial', q: __('How long can I try the Pro functions?', 'menumanager'), a: __('30 days, from the day the plugin was installed (or, on an older installation, first used). The days left are shown at the top of the editor, next to "Menu Manager", in the tab Licence of the settings and in the note of each badge (a click on the badge at the top shows it for all Pro functions).', 'menumanager')},
+        {key: 'faq-pro-free', q: __('Can the Pro functions be used for free?', 'menumanager'), a: __('They can be tried for 30 days without obligation. There is no free licence, also not for small installations: after the trial the Pro functions need a paid unlocking. Support requests also need a paid unlocking; bugs can be reported as an issue on GitHub.', 'menumanager')},
+        {key: 'faq-pro-after', q: __('What happens after the trial or without a renewal?', 'menumanager'), a: __('The Pro functions are switched off, nothing is deleted:', 'menumanager'), items: [
+            __('All settings and layouts are kept; the settings of the Pro functions stay as they are and come back into effect with an unlocking.', 'menumanager'),
+            __('The state of the Pro functions is frozen: what they made stays and keeps working in the menu (limits, embedded websites, QR codes, the start page, numbers of results, the header, the extra menu with its sections and whether each user has it switched on, own logos, background images, own CSS), but their settings are shown locked and cannot be changed – also not by importing a file or restoring a version: the stored settings are kept then.', 'menumanager'),
+            __('New entries get no Pro settings: a link newly set to open embedded opens in a new tab instead, and no new own logo can be chosen.', 'menumanager'),
+            __('Some functions stop: the synchronisation (as source and as target) and the counting of clicks (the counts so far stay visible). "Copy to …", comparing and naming versions show the note on Pro instead.', 'menumanager'),
+            __('Each layout keeps at most 5 unnamed versions; named versions stay.', 'menumanager'),
+            __('The functions of the free version keep working without limits.', 'menumanager'),
+        ]},
+        {key: 'faq-pro-unlock', q: __('How do I unlock the Pro functions?', 'menumanager'), a: __('With a [[glpi:prices|paid unlocking]] for one year: "See all Pro functions" in the note of a badge leads to the website of Developer Labs with a comparison of the free version and the Pro functions and the prices. After the order you get a short licence key, e.g. K7Q2M-9XH4T-PB3WD-6NZRA, for the licensee named in the order: the key only works together with this name. "Unlock" fetches the licence with it once from developer-labs.com (sent are the licensee and the key; the licence itself is then checked on this server, offline). For a GLPI without internet connection, the e-mail also has the offline key (125 letters and digits), which works without fetching. The tab Licence shows how many users the licence is for next to the [[glpi:users|users set up]] (active users with a profile of the standard interface); with more users than the licence is for, both are red, and the top of the editor says how many days are left: after 10 days without an extension the Pro functions are switched off, as after the trial, until the licence is extended or the number of users fits again. "Extend licence" leads to the [[faq-pro-extend|extension of the licence]] on developer-labs.com.', 'menumanager'), items: [
+            __('Automatically: if an administrator who may enter licences clicks "See all Pro functions" and buys there, the browser comes back into this GLPI after the payment and asks whether the licence should be taken over – it is stored only with a click on "Take over". The link of this purchase is valid for 30 days and only once. The GLPI server need not be reachable from the internet: the browser brings the licence along (if GLPI asks for the login first, the question follows after it).', 'menumanager'),
+            __('By hand – if the browser cannot come back (e.g. another browser or computer, or the link is older than 30 days): the page of Developer Labs after the payment and the e-mail show the licensee and the licence key, the page of the plugin shows them too if it cannot take them over.', 'menumanager'),
+            __('Open the settings, [[appearance-licence|tab Licence]] (or "Enter licence key" in the note of a badge outside a dialog), enter the name of the licensee exactly as in your licence or on the invoice in the field "Licensee" and the key in the field "Licence key" in the block "Pro functions" and click "Unlock". Only users who may also change GLPI\'s configuration see this block.', 'menumanager'),
+            __('Upper or lower case and spaces do not matter, the hyphens are added by themselves. Keys never contain 0, 1, I or O, so they cannot be mistaken for each other.', 'menumanager'),
+            __('In the name of the licensee, upper and lower case and extra spaces do not matter either, but every letter does: if the name does not match the key, the field of the licensee is marked – enter it exactly as in your licence.', 'menumanager'),
+            __('The key is checked on this server, without connecting to the internet, and is not bound to the installation: it keeps working after GLPI was installed anew. The badges then turn green, and the tab Licence shows until when it is valid. Before it ends, the editor reminds you to renew it; a new key simply replaces the old one – a renewed subscription brings it by itself ([[faq-pro-renew|automatic renewal]]).', 'menumanager'),
+            __('"Remove licence" removes the key and the licensee again (e.g. before the installation is passed on).', 'menumanager'),
+        ]},
+        {key: 'faq-pro-renew', q: __('Do I have to enter a new key every year?', 'menumanager'), a: __('No: the unlocking is a yearly subscription, and a renewed subscription brings its new key by itself ("Renew automatically" in the [[appearance-licence|tab Licence]], on by default).', 'menumanager'), items: [
+            __('From 30 days before the end of the licence until 60 days after it, and while this GLPI has more users than the licence is for, this GLPI asks developer-labs.com once a day (GLPI\'s automatic action "licencerenew") whether the subscription was renewed or the licence extended. Sent are only the licensee and the current key. A new key is checked here like one entered by hand – valid for the same licensee and ending later, or ending the same day for more users – and only then stored.', 'menumanager'),
+            __('If the GLPI server cannot reach the internet, the browser of an administrator who may enter licences asks instead, at most once a day, after the server got no answer for two days; it hands the answer to GLPI, which checks it the same way.', 'menumanager'),
+            __('The tab Licence shows when it checked last and what came back; "Check now" asks at once. A key that was not sold as a subscription is not renewed this way: the editor then reminds you to renew it by hand, as before.', 'menumanager'),
+            __('Switched off, nothing is sent to developer-labs.com; the editor reminds you before the end, and a new key is entered by hand.', 'menumanager'),
+        ]},
+        {key: 'faq-pro-loyalty', q: __('Is there a discount when I renew the licence?', 'menumanager'), a: __('Yes: from the second year there is a 20 % loyalty discount, in addition to the volume discount. A subscription gets it with every renewal by itself. A licence for 12 months is renewed with it from 30 days before until 30 days after its end: "Renew licence (20 % loyalty discount)" in the [[appearance-licence|tab Licence]] or at the top of the editor opens the order on developer-labs.com with this licence filled in; the new key continues from the end of the current one.', 'menumanager'), items: [
+            __('Passed to developer-labs.com are the licensee, the current licence key and the number of users of this GLPI – only in the part of the address after "#", which the browser sends to no server.', 'menumanager'),
+            __('After the payment the browser comes back to this GLPI and offers to take over the new key; otherwise this GLPI fetches it by itself ("Renew automatically"), or it is entered by hand. Later than 30 days after the end, the discount no longer applies: then the licence is bought anew.', 'menumanager'),
+        ]},
+        {key: 'faq-pro-extend', q: __('How do I extend the licence for more users?', 'menumanager'), a: __('With "Extend licence" in the [[appearance-licence|tab Licence]] or, with more users than the licence is for, at the top of the editor: it opens the extension on developer-labs.com in a new tab. The part already paid is credited for the rest of the licence year; the new key ends on the same day as the current one and is for more users.', 'menumanager'), items: [
+            __('Passed to developer-labs.com are the licensee, the current licence key and the number of users of this GLPI – only in the part of the address after "#", which the browser sends to no server; the page fills in its form with them and removes them from the address at once.', 'menumanager'),
+            __('After the payment the browser comes back to this GLPI and offers to take over the extended key, as after buying. Otherwise this GLPI fetches it by itself while it has more users than the licence ("Renew automatically"), or it is entered by hand. The tab Licence then shows "licence extended to … users".', 'menumanager'),
+        ]},
+        {key: 'faq-pro-support', q: __('How do I get support?', 'menumanager'), a: __('Support is always paid: support requests ("Send a support request" in the tab Support) need a paid unlocking of the Pro functions, also during the trial. Without one, real bugs can be reported as an issue on GitHub – the link is below the button. Questions about the functions are answered by this help.', 'menumanager')},
+    ]},
+    {key: 'faq', icon: 'ti ti-help-circle', title: __('Questions and problems', 'menumanager'), questions: [
+        {key: 'faq-not-shown', q: __('My change does not show in the menu.', 'menumanager'), a: __('Did you save? Do you have an own menu (it replaces the shared layout for you) or does a layout of your profile apply? The editor shows the layout chosen there in the menu – also on the other pages until you go back to your menu or log in again; the hint at the top says which one.', 'menumanager')},
+        {key: 'faq-extra-menu', q: __('A section marked for the extra menu still shows in GLPI\'s menu.', 'menumanager'), a: __('The extra menu must be switched on in your settings ([[settings-panel|tab Personal]]) – marking a section and saving switches it on for you. It shows as a column from [[settings-panel-width|the width set under Personal]] (1400 px by default); below that width the sections stay in GLPI\'s menu.', 'menumanager')},
+        {key: 'faq-extra-menu-empty', q: __('I switched the extra menu on, but nothing appears.', 'menumanager'), a: __('The switch in your settings only allows the extra menu; what it shows is chosen per section: open the dialog of a section (pencil), tab "Display", switch on [[display-panel|"Show in the extra menu"]] and save. Only sections can go there, not single entries – put the entries you want there into such a section. In narrow windows it opens with a button left of the user menu ([[settings-panel|more about the extra menu]]).', 'menumanager')},
+        {key: 'faq-missing', q: __('An entry is missing for some users.', 'menumanager'), a: __('They may not have the right to its page, its form, article or document, or the entry is limited to other profiles. [[limits-whynot|"Who sees it?"]] in the dialog of the entry names the reasons for a user.', 'menumanager')},
+        {key: 'faq-embed', pro: 'embed', q: __('An embedded website stays empty.', 'menumanager'), a: __('The website forbids embedding, or the browser blocks it. Check:', 'menumanager'), items: [
+            __('The website must allow embedding (headers "X-Frame-Options" and "Content-Security-Policy: frame-ancestors"). Many only allow it on their own address ("SAMEORIGIN"): then it works if the application runs under the same address as GLPI, e.g. https://server/office/ next to https://server/glpi/. For own applications (office, file sharing, …) this can be allowed in their settings or in the web server.', 'menumanager'),
+            __('GLPI and the website must use the same protocol: a GLPI on https cannot embed a website on http.', 'menumanager'),
+            __('If the login of the website does not hold (it asks again or stays empty), the browser blocks its cookies in the frame because it is on another domain. Run it on the same domain or a subdomain (e.g. office.example.com next to glpi.example.com).', 'menumanager'),
+            __('Otherwise – and for services such as Microsoft 365 or Google Docs, which never allow embedding – choose "In a new tab".', 'menumanager'),
+        ]},
+        {key: 'faq-app-links', q: __('Nothing happens with "Open here" in the QR code dialog or a click on an e-mail or phone link.', 'menumanager'), a: __('E-mail links (mailto:) and phone links (tel:) are handed to the program the operating system has set up for them. Without an e-mail program or a phone app or softphone set up, nothing visible happens. Set one up in the operating system or the browser – or scan the QR code with the phone and write the e-mail or call from there. Links to websites always open.', 'menumanager')},
+        {key: 'faq-rights', q: __('Which right should normal users get?', 'menumanager'), a: __('Only [[rights|"Own menu"]]: with it they arrange a menu for themselves, and only that one. "Read" also shows the layouts of all profiles, which they cannot change anyway – that only confuses. "Read" and "Update" are for the administrators of the menu.', 'menumanager')},
+        {key: 'faq-frequent', q: __('Where does "Frequently visited" come from, and who sees it?', 'menumanager'), a: __('The plugin counts your own clicks on entries of the menu and shows the pages you open most with your favorites. The counts are stored only for you and fade by half every week; nobody else sees them, also not administrators and not the usage statistics. You can switch it off or forget the counts [[settings-frequent|in the settings, tab Personal]].', 'menumanager')},
+        {key: 'faq-reset', q: __('How can I reset everything?', 'menumanager'), a: __('One layout: the red button next to the choice of the layout resets the layout shown to the next level, up to GLPI\'s menu ([[layouts-reset|reset a layout]]); its versions stay. Everything at once – all layouts with their versions, own menus, favorites, settings and the appearance: settings (gear next to the choice of the layout), tab "General", "Reset everything …" at the bottom ([[appearance-general-reset|Reset everything]]); a backup is made before, which the editor offers to restore. Only with the right to change GLPI\'s configuration.', 'menumanager')},
+        {key: 'faq-versions', q: __('Which versions of GLPI does the Menu Manager support?', 'menumanager'), a: __('Always the last two versions of GLPI, except beta versions.', 'menumanager')},
+        {key: 'faq-hide-editor', q: __('Can the Menu Manager entry be hidden?', 'menumanager'), a: __('Yes, like any entry, also together with its section. The editor then opens with its symbol next to "Collapse menu" at the bottom of GLPI\'s menu (and of the extra menu), and through [[glpi:plugins|Setup > Plugins]].', 'menumanager')},
+    ]},
+] %}
+{# A paragraph of a chapter or section: a text, or {key, text} – a paragraph with an own anchor
+   "mm-help-<key>" (one option of a section, e.g. "settings-panel-width"), which a "?" or a reference
+   can scroll to exactly (editor.js openHelp()). "[[<key>|<words>]]" in a text is a reference to
+   another part of the help: editor.js linkHelpReferences() makes the words a link to it #}
+{# $pro: the state of the Pro functions (macros do not see the variables of the page) #}
+{% macro paragraph(text, pro) %}
+    {% import '@menumanager/pro_badge.html.twig' as mmpro %}
+    {% if text is iterable %}
+        {# With its own sub-heading (bold, the size of the sections about one field), so every "?"
+           lands on a heading; "pro: '<key>'": the badge "PRO" after it, as after a section #}
+        <div class="mm-help-anchor mm-help-sub" id="mm-help-{{ text.key }}">
+            <h5 class="h5 mt-3 mb-1">{{ text.title }}{{ text.pro is defined ? mmpro.help_badge(pro, text.pro) }}</h5>
+            <p>{{ text.text }}</p>
+        </div>
+    {% else %}
+        <p>{{ text }}</p>
+    {% endif %}
+{% endmacro %}
+{# Stars to rate a chapter, a section or a question; editor.js shows the stored rating and sends feedback #}
+{% macro rating(key, title) %}
+    <div class="mm-rate" data-mm-rate="{{ key }}" data-mm-rate-title="{{ title }}">
+        <span class="mm-rate-label">{{ __('Was this helpful?', 'menumanager') }}</span>
+        <span class="mm-rate-stars" role="group" aria-label="{{ __('Rating: 1 to 5 stars', 'menumanager') }}">
+            {% for stars in 1..5 %}
+                <button type="button" class="mm-rate-star" data-mm-stars="{{ stars }}" aria-pressed="false"
+                        title="{{ _n('%d star', '%d stars', stars, 'menumanager')|format(stars) }}" aria-label="{{ _n('%d star', '%d stars', stars, 'menumanager')|format(stars) }}">
+                    <i class="ti ti-star" aria-hidden="true"></i>
+                </button>
+            {% endfor %}
+        </span>
+        <span class="mm-rate-state form-hint" aria-live="polite"></span>
+    </div>
+{% endmacro %}
+<div class="offcanvas offcanvas-end mm-help" tabindex="-1" id="mm-help" aria-labelledby="mm-help-title" data-bs-backdrop="false" data-bs-scroll="true">
+    <div class="offcanvas-header">
+        <h2 class="offcanvas-title h3" id="mm-help-title"><i class="ti ti-help me-1" aria-hidden="true"></i>{{ __('Help for the Menu Manager', 'menumanager') }}</h2>
+        {# Pin (editor.js helpPin()): keeps the help open as a side panel next to the editor and its
+           dialogs; only in wide windows (d-lg: at least 992 px). data-mm-pin / data-mm-unpin: its
+           label in both states. In a wrapper with the close button, so both stay together on the right #}
+        <div class="d-flex align-items-center gap-2 ms-auto">
+            <button type="button" class="btn btn-ghost-secondary btn-icon btn-sm d-none d-lg-inline-flex mm-help-pin" id="mm-help-pin" aria-pressed="false"
+                    title="{{ __('Pin the help', 'menumanager') }}" aria-label="{{ __('Pin the help', 'menumanager') }}"
+                    data-mm-pin="{{ __('Pin the help', 'menumanager') }}" data-mm-unpin="{{ __('Unpin the help', 'menumanager') }}">
+                <i class="ti ti-pin" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{{ __('Close', 'menumanager') }}"></button>
+        </div>
+    </div>
+    {# Left edge of the pinned help: changes its width (dragged, or ← / → while it has the focus) #}
+    <div class="mm-help-resize" id="mm-help-resize" role="separator" aria-orientation="vertical" tabindex="0"
+         aria-label="{{ __('Change the width of the help', 'menumanager') }}" title="{{ __('Change the width of the help', 'menumanager') }}"></div>
+    <div class="offcanvas-body">
+        {# Search in the help (editor.js helpSearch()): stays at the top while the help scrolls; while
+           something is typed the results replace the chapters. data-mm-one / data-mm-many: the number
+           of results for screen readers (aria-live), singular and plural #}
+        <div class="mm-help-search" role="search">
+            <label class="visually-hidden" for="mm-help-search">{{ __('Search the help', 'menumanager') }}</label>
+            <div class="input-icon">
+                <span class="input-icon-addon"><i class="ti ti-search" aria-hidden="true"></i></span>
+                <input type="search" class="form-control mm-help-search-input" id="mm-help-search" placeholder="{{ __('Search the help', 'menumanager') }}" autocomplete="off" spellcheck="false" aria-controls="mm-help-results">
+                {# Empties the field at once (editor.js helpSearch(); shown only while something is typed) #}
+                <button type="button" class="btn-close mm-help-search-clear d-none" id="mm-help-search-clear" title="{{ __('Clear the search', 'menumanager') }}" aria-label="{{ __('Clear the search', 'menumanager') }}"></button>
+            </div>
+            <div class="visually-hidden" id="mm-help-search-count" aria-live="polite" data-mm-one="{{ _n('%d result', '%d results', 1, 'menumanager') }}" data-mm-many="{{ _n('%d result', '%d results', 2, 'menumanager') }}"></div>
+        </div>
+        <div class="list-group mm-help-results d-none" id="mm-help-results" aria-label="{{ __('Results of the search', 'menumanager') }}"></div>
+        <p class="form-hint mm-help-nothing d-none" id="mm-help-nothing">{{ __('No results', 'menumanager') }}</p>
+        <div class="accordion" id="mm-help-chapters">
+            {% for chapter in chapters %}
+                {# Chapters about the settings for everybody only for users who may change them; the one
+                   about the appearance for users who may change the appearance of a layout #}
+                {% if (not chapter.admin|default(false) or can_set_versions|default(false)) and (not chapter.appearance|default(false) or can_set_versions|default(false) or can_appearance|default(false) or not readonly|default(false)) %}
+                    <div class="accordion-item" id="mm-help-{{ chapter.key }}">
+                        <h3 class="accordion-header" id="mm-help-{{ chapter.key }}-head">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#mm-help-{{ chapter.key }}-body" aria-expanded="false" aria-controls="mm-help-{{ chapter.key }}-body">
+                                <i class="{{ chapter.icon }} me-2" aria-hidden="true"></i>{{ chapter.title }}
+                            </button>
+                        </h3>
+                        <div id="mm-help-{{ chapter.key }}-body" class="accordion-collapse collapse" aria-labelledby="mm-help-{{ chapter.key }}-head" data-bs-parent="#mm-help-chapters">
+                            <div class="accordion-body">
+                                {% for text in chapter.texts|default([]) %}
+                                    {{ _self.paragraph(text, pro|default(null)) }}
+                                {% endfor %}
+                                {# With sections the stars of the chapter rate its introduction (above them), each
+                                   section has its own stars below it #}
+                                {% if chapter.sections is defined and chapter.texts|default([]) is not empty %}
+                                    {{ _self.rating(chapter.key, chapter.title) }}
+                                {% endif %}
+                                {# Sections with a heading each (e.g. the tabs of the settings), opened by "?help=<key>" #}
+                                {% for section in chapter.sections|default([]) %}
+                                    {% if (not section.admin|default(false) or can_set_versions|default(false)) and (not section.design|default(false) or can_set_versions|default(false) or can_appearance|default(false)) %}
+                                        {# "sub": a field of the tab above it (e.g. "Logo" below "GLPI menu"): one level lower #}
+                                        <section class="mm-help-section" id="mm-help-{{ section.key }}">
+                                            {% if section.sub|default(false) %}
+                                                <h5 class="h5 mt-3 mb-1">{{ section.title }}{{ section.pro is defined ? mmpro.help_badge(pro|default(null), section.pro) }}</h5>
+                                            {% else %}
+                                                <h4 class="h4 mt-3 mb-2">{{ section.title }}{{ section.pro is defined ? mmpro.help_badge(pro|default(null), section.pro) }}</h4>
+                                            {% endif %}
+                                            {% for text in section.texts %}
+                                                {{ _self.paragraph(text, pro|default(null)) }}
+                                            {% endfor %}
+                                            {{ _self.rating(section.key, section.title) }}
+                                        </section>
+                                    {% endif %}
+                                {% endfor %}
+                                {# Questions and answers: each question on its own line, the answer below #}
+                                {% if chapter.questions is defined %}
+                                    <dl class="mm-help-faq mb-0">
+                                        {% for item in chapter.questions %}
+                                            <dt id="mm-help-{{ item.key }}"><i class="ti ti-help-circle text-primary me-1" aria-hidden="true"></i>{{ item.q }}{{ item.pro is defined ? mmpro.help_badge(pro|default(null), item.pro) }}</dt>
+                                            <dd><i class="ti ti-bulb text-success me-1" aria-hidden="true"></i><div>{{ item.a }}
+                                                {# Optional checklist below the answer #}
+                                                {% if item.items is defined %}
+                                                    <ul class="mm-help-faq-list">
+                                                        {% for point in item.items %}
+                                                            <li>{{ point }}</li>
+                                                        {% endfor %}
+                                                    </ul>
+                                                {% endif %}
+                                                {{ _self.rating(item.key, item.q) }}
+                                            </div></dd>
+                                        {% endfor %}
+                                    </dl>
+                                {% endif %}
+                                {% if chapter.sections is not defined %}
+                                    {{ _self.rating(chapter.key, chapter.title) }}
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+        <p class="form-hint mt-3">
+            {{ __('More details:', 'menumanager') }}
+            <a href="https://github.com/developer-labs-lcc/glpi-menumanager/blob/main/README.md" target="_blank" rel="noopener noreferrer">README</a>
+        </p>
+    </div>
+</div>

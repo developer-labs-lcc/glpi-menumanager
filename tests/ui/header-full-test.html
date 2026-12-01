@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<!--
+  Menu Manager – rename, hide, move and add entries of the GLPI main menu.
+
+  Browser test of the header and the footer over the whole width of the page (option "full",
+  menumanager.js buildBar()): GLPI's menu and the extra menu start below the header and end above
+  the footer, following them when they scroll away or come into view. GLPI's top bar has nothing in it here: it must not be shown. Run by tests/ui/run.sh; results in <pre id="ui-result">.
+
+  @link      https://developer-labs.com/en/glpi-development/
+  @copyright Developer Labs LLC
+  @license   GPL-3.0-or-later – see LICENSE
+  @version   0.9.0
+  @created   2026-10-30
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Header over the whole width</title>
+<link rel="stylesheet" href="../../public/css/menumanager.css">
+<link rel="stylesheet" href="../../public/css/panel.css">
+<!-- GLPI's menu is fixed in the window (the test page has no GLPI stylesheet) -->
+<style>body { margin: 0; } .sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: 15rem; }</style>
+</head>
+<body class="vertical-layout">
+<div class="page">
+  <aside class="navbar navbar-vertical sidebar">
+    <ul class="navbar-nav" id="menu_test">
+      <li class="nav-item dropdown"><button type="button" class="nav-link dropdown-toggle"><i class="ti ti-settings mm-panel"></i><span class="menu-label">Administration</span></button><div class="dropdown-menu"><a class="dropdown-item" href="/front/user.php"><span>Users</span></a></div></li>
+    </ul>
+  </aside>
+  <header class="navbar" id="glpi-top-bar"><div class="header-container"></div></header>
+  <div class="page-wrapper"><div class="page-body" style="height: 4000px">Page</div></div>
+</div>
+<meta name="menumanager-header" data-label="Header" content='{"fixed":false,"align":"spread","full":true,"hide_glpi":false,"items":[{"kind":"link","title":"Intranet","icon":"","url":"https://intranet.example.org/","blank":true,"description":""}]}'>
+<meta name="menumanager-footer" data-label="Footer" content='{"fixed":false,"align":"spread","full":true,"items":[{"kind":"link","title":"Imprint","icon":"","url":"https://example.org/imprint","blank":true,"description":""}]}'>
+<script src="../../public/js/panel.js"></script>
+<script src="../../public/js/menumanager.js"></script>
+<pre id="ui-result"></pre>
+<script>
+window.addEventListener('load', function () {
+    'use strict';
+    const results = [];
+    const check = (label, ok, extra) => results.push({label: label, ok: !!ok, extra: ok ? '' : (extra || '')});
+    const header = document.querySelector('.mm-header');
+    const sidebar = document.querySelector('.sidebar');
+    const panel = document.getElementById('mm-side-panel');
+    const box = header.getBoundingClientRect();
+    check('header over the whole width: from the left to the right edge of the page', box.left === 0 && Math.round(box.right) === document.documentElement.clientWidth, box.left + ' / ' + box.right);
+    check('… GLPI\'s menu and the extra menu start at its lower edge', Math.round(sidebar.getBoundingClientRect().top) === Math.round(box.bottom)
+        && Math.round(panel.getBoundingClientRect().top) === Math.round(box.bottom), sidebar.getBoundingClientRect().top + ' / ' + panel.getBoundingClientRect().top + ' / ' + box.bottom);
+    const topBar = document.getElementById('glpi-top-bar');
+    check('… GLPI\'s top bar with nothing in it is not shown', window.getComputedStyle(topBar).display === 'none');
+    const added = document.createElement('span');
+    added.textContent = 'Something';
+    topBar.querySelector('.header-container').append(added);
+    window.scrollTo({top: 1000, behavior: 'instant'});
+    setTimeout(() => {
+        check('… scrolled away (not fixed): the menus go up to the top of the window', Math.round(sidebar.getBoundingClientRect().top) === 0 && Math.round(panel.getBoundingClientRect().top) === 0,
+            String(sidebar.getBoundingClientRect().top));
+        check('… shown as soon as something is in it', window.getComputedStyle(topBar).display !== 'none');
+        const footer = document.querySelector('.mm-footer');
+        check('footer over the whole width: below GLPI\'s page area, from edge to edge', footer.previousElementSibling === document.querySelector('.page-wrapper')
+            && footer.getBoundingClientRect().left === 0 && Math.round(footer.getBoundingClientRect().right) === document.documentElement.clientWidth);
+        check('… while out of view the menus go down to the bottom of the window', Math.round(sidebar.getBoundingClientRect().bottom) === window.innerHeight, String(sidebar.getBoundingClientRect().bottom));
+        window.scrollTo({top: document.documentElement.scrollHeight, behavior: 'instant'});
+        // (headless Chromium draws no frames here, so its own "scroll" event may come too late)
+        window.dispatchEvent(new Event('scroll'));
+        setTimeout(() => {
+            const top = Math.round(footer.getBoundingClientRect().top);
+            check('… in view the menus end at its upper edge', top < window.innerHeight && Math.round(sidebar.getBoundingClientRect().bottom) === top && Math.round(panel.getBoundingClientRect().bottom) === top,
+                top + ' / ' + sidebar.getBoundingClientRect().bottom + ' / ' + panel.getBoundingClientRect().bottom);
+            document.getElementById('ui-result').textContent = JSON.stringify(results);
+        }, 300);
+    }, 300);
+});
+</script>
+</body>
+</html>

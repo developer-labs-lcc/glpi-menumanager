@@ -1,0 +1,1072 @@
+/**
+ * Menu Manager – rename, hide, move and add entries of the GLPI main menu.
+ *
+ * Loaded on every page. An entry or section that is hidden in the layout but belongs to the
+ * current page stays in GLPI's menu data (GLPI needs it for the breadcrumbs and the buttons of
+ * the page), with the class "mm-hidden" on its icon. Here its menu link is hidden.
+ *
+ * @link      https://developer-labs.com/en/glpi-development/
+ * @copyright Developer Labs LLC
+ * @license   GPL-3.0-or-later – see LICENSE
+ * @version   0.9.0
+ * @created   2026-10-23
+ */
+
+/* Entry inside a section: the link (a.dropdown-item) whose direct child icon has "mm-hidden". */
+.navbar-nav .dropdown-item:has(> i.mm-hidden),
+/* Section: the list item whose button or link (direct child) has the icon with "mm-hidden". */
+.navbar-nav > .nav-item:has(> .nav-link > i.mm-hidden) {
+    display: none !important;
+}
+
+/*
+ * Separators of the layout (MenuRenderer::separatorItem): GLPI renders them as menu links with
+ * the class "mm-separator" on the icon. They are drawn as a line, or as a small heading if they
+ * have a name, and cannot be clicked (menumanager.js also removes their link). The same in the
+ * copies of a section in the header and the footer (".mm-footer-menu"; the copies in the user menu
+ * are inside GLPI's ".navbar-nav" already).
+ */
+:is(.navbar-nav, .mm-footer-menu) .dropdown-item:has(> i.mm-separator) {
+    pointer-events: none;
+    cursor: default;
+    background: none !important;
+}
+
+:is(.navbar-nav, .mm-footer-menu) .dropdown-item:has(> i.mm-separator) > i.mm-separator {
+    display: none;
+}
+
+/* Line: no text, only a thin border */
+:is(.navbar-nav, .mm-footer-menu) .dropdown-item:has(> i.mm-separator:not(.mm-separator-heading)) {
+    min-height: 0;
+    height: 0;
+    padding: 0 !important;
+    margin: .375rem .75rem;
+    border-top: 1px solid currentColor;
+    opacity: .25;
+    overflow: hidden;
+}
+
+/* Heading: small capitals in the color of the menu, a little dimmed */
+:is(.navbar-nav, .mm-footer-menu) .dropdown-item:has(> i.mm-separator-heading) {
+    padding-top: .625rem !important;
+    padding-bottom: .125rem !important;
+    font-size: .6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    opacity: .65;
+}
+
+/*
+ * "Frequently visited" (see Frequent): a small grey group at the end of the favorites – its heading
+ * and its pages dimmed more than the favorites, so they read as suggestions. Each page has a star
+ * after it (favorites.js) that takes it into the favorites; link and star share a row.
+ */
+.navbar-nav .dropdown-item:has(> i.mm-frequent-heading) {
+    opacity: .5;
+}
+
+.navbar-nav .dropdown-item:has(> i.mm-frequent) {
+    opacity: .7;
+}
+
+.navbar-nav .dropdown-item:has(> i.mm-frequent):is(:hover, :focus-visible) {
+    opacity: 1;
+}
+
+.mm-frequent-row {
+    display: flex;
+    align-items: center;
+}
+
+.mm-frequent-row > a {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.mm-frequent-star {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    padding: 0.125rem 0.375rem;
+    margin: 0 0.25rem;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    opacity: 0.5;
+    line-height: 1;
+}
+
+.mm-frequent-star:hover,
+.mm-frequent-star:focus-visible {
+    opacity: 1;
+    color: #f59f00;
+    background: rgba(127, 127, 127, 0.2);
+}
+
+/*
+ * Number of results of a saved search next to the name of an entry (added by menumanager.js):
+ * at the right end of the line, in the colors of the menu (works with light and dark palettes).
+ */
+.navbar-nav .dropdown-item > .mm-count-badge {
+    margin-left: auto;
+    padding: .125rem .4rem;
+    font-size: .6875rem;
+    font-weight: 600;
+    color: inherit;
+    background: rgba(127, 127, 127, .22);
+}
+
+/* Star "Add to my menu" next to the breadcrumbs (favorites.js); filled and yellow when the page is in the own menu */
+.mm-favorite {
+    flex: none;
+    padding: .25rem .4rem;
+}
+
+.mm-favorite-on > i {
+    color: var(--tblr-yellow, #f59f00);
+}
+
+/*
+ * Row of GLPI's button "Collapse menu" with the symbol of the editor after it (menumanager.js):
+ * side by side, centred; in the folded menu (70 px) one below the other. In narrow windows GLPI
+ * hides its button, the symbol stays at the end of the menu.
+ */
+.mm-collapse-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+}
+
+.mm-collapse-row > .reduce-menu {
+    margin-inline: 0 !important;
+}
+
+/* Folded: the symbol above the arrow, so the arrow stays where it was clicked (to unfold again) */
+body.navbar-collapsed .mm-collapse-row {
+    flex-direction: column-reverse;
+}
+
+.mm-collapse-row > .mm-editor-link {
+    margin-bottom: 0.5rem;
+}
+
+body.navbar-collapsed .mm-collapse-row > .mm-editor-link {
+    margin-bottom: 0;
+}
+
+/*
+ * Wherever GLPI shows its button (from 768 px on, "d-md-block"): the row is laid out for the symbol
+ * from the first paint, so the button does not move when menumanager.js adds the symbol later.
+ * The symbol comes for users who may open the editor; for them setup.php puts the meta
+ * "menumanager-editor" into the <head>, which is parsed before the menu – "html:has(meta…)" is
+ * true from the start. ("p:has(> .reduce-menu)": GLPI's paragraph around its button, before
+ * menumanager.js gives it the class "mm-collapse-row".)
+ * Expanded: three columns "1fr auto 1fr" – the button in the middle one stays centred whether the
+ * symbol already stands in the right one or not. Folded: one column; the symbol's row above the
+ * arrow keeps the height of the symbol (21 px, "btn-sm" with an icon) while it is still empty.
+ */
+@media (min-width: 768px) {
+    html:has(meta[name="menumanager-editor"]) aside.sidebar p:has(> .reduce-menu) {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        column-gap: 0.25rem;
+    }
+
+    html:has(meta[name="menumanager-editor"]) aside.sidebar p:has(> .reduce-menu) > .reduce-menu {
+        grid-column: 2;
+        grid-row: 1;
+        margin-inline: 0 !important;
+    }
+
+    html:has(meta[name="menumanager-editor"]) aside.sidebar p:has(> .reduce-menu) > .mm-editor-link {
+        grid-column: 3;
+        grid-row: 1;
+        justify-self: start;
+    }
+
+    html:has(meta[name="menumanager-editor"]) body.navbar-collapsed aside.sidebar p:has(> .reduce-menu) {
+        grid-template-columns: auto;
+        grid-template-rows: minmax(1.3125rem, auto) auto;
+        justify-content: center;
+        row-gap: 0.25rem;
+    }
+
+    html:has(meta[name="menumanager-editor"]) body.navbar-collapsed aside.sidebar p:has(> .reduce-menu) > .reduce-menu {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    html:has(meta[name="menumanager-editor"]) body.navbar-collapsed aside.sidebar p:has(> .reduce-menu) > .mm-editor-link {
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: center;
+    }
+}
+
+/*
+ * The root scroller of GLPI's pages is <html> (".page" and ".page-wrapper" do not scroll): its
+ * scrollbar keeps its room from the start ("stable"), so the page does not get narrower – and
+ * jump sideways – when the header, the footer or the contents make it scroll after the first
+ * paint. Windows with overlay scrollbars (phones, macOS) have no gutter: nothing changes there.
+ * Bootstrap's dialogs and offcanvas hide the scrollbar of <body> and give it a padding-right of the
+ * scrollbar's width instead; with the gutter kept, that padding would move the page, so it is
+ * taken back ("[style*=…]": only while Bootstrap has set it in the style attribute).
+ */
+html {
+    scrollbar-gutter: stable;
+}
+
+body[style*="padding-right"] {
+    padding-right: 0 !important;
+}
+
+/* Hint at the top of the pages while the menu shows a layout opened in the editor (menumanager.js):
+   text and buttons in one row, wrapped in narrow windows */
+.mm-view-hint {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+}
+
+.mm-view-hint > span {
+    flex: 1 1 20rem;
+}
+
+/* Menus shown next to GLPI's folded menu (the entries of a section): in the colours of the menu by
+   default; "like GLPI" (GLPI's light box) or an own colour set --mm-flyout-bg / --mm-flyout-fg
+   (Appearance::flyoutCss()). Same selector as GLPI's (_global-menu.scss), wide windows only. */
+@media (min-width: 992px) {
+    body.navbar-collapsed .sidebar #navbar-menu .nav-item .nav-link + .dropdown-menu {
+        background-color: var(--mm-flyout-bg, var(--glpi-mainmenu-bg)) !important;
+        color: var(--mm-flyout-fg, var(--glpi-mainmenu-fg)) !important;
+        border-color: color-mix(in srgb, var(--mm-flyout-fg, var(--glpi-mainmenu-fg)), transparent 75%) !important;
+    }
+
+    body.navbar-collapsed .sidebar #navbar-menu .nav-item .nav-link + .dropdown-menu .dropdown-item,
+    body.navbar-collapsed .sidebar #navbar-menu .nav-item .nav-link + .dropdown-menu .dropdown-header {
+        color: inherit;
+    }
+
+    body.navbar-collapsed .sidebar #navbar-menu .nav-item .nav-link + .dropdown-menu .dropdown-item:hover,
+    body.navbar-collapsed .sidebar #navbar-menu .nav-item .nav-link + .dropdown-menu .dropdown-item:focus {
+        background-color: color-mix(in srgb, currentColor, transparent 88%);
+        color: inherit;
+    }
+
+    body.navbar-collapsed .sidebar #navbar-menu .nav-item .nav-link + .dropdown-menu .dropdown-item.active {
+        background-color: color-mix(in srgb, currentColor, transparent 82%);
+    }
+}
+
+/* "Help" of the user menu in a dialog (menumanager.js): almost the height of the window, the help
+   page fills the dialog below its header */
+#mm-help-dialog .modal-content {
+    height: calc(100vh - 3.5rem);
+}
+
+#mm-help-dialog .modal-body {
+    display: flex;
+    min-height: 0;
+}
+
+#mm-help-dialog iframe {
+    flex: 1;
+    width: 100%;
+    border: 0;
+    background: #fff;
+}
+
+/* Images in the formatted text of an own link (HtmlText; dialog of menumanager.js and its page):
+   never wider than the dialog, the height following the width */
+/* Text dialog without a title (option of the link): only the close button in its header, at the right,
+   and no line below it */
+.mm-text-dialog-notitle {
+    justify-content: flex-end;
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+
+/* Links with "Show QR code" (menumanager.js, addQrButtons()): a small button with a QR code symbol
+   after the link. In lists of links (GLPI's menu, extra menu, user menu) link and button share a row
+   ("mm-qr-row"), the link keeps the whole rest of the line. The button is only shown where the main
+   pointer can hover and is precise (desktop computers; not on phones and tablets, whose links open
+   as usual), and not next to links of the header or footer showing only their icon (no room). */
+.mm-qr-row {
+    display: flex;
+    align-items: center;
+}
+
+.mm-qr-row > a {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.mm-qr-button {
+    display: none;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    padding: 0.125rem 0.375rem;
+    margin: 0 0.25rem;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    opacity: 0.7;
+    line-height: 1;
+}
+
+.mm-qr-button:hover,
+.mm-qr-button:focus-visible {
+    opacity: 1;
+    background: rgba(127, 127, 127, 0.2);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .mm-qr-button {
+        display: inline-flex;
+    }
+
+    .mm-icon-only > .mm-qr-button {
+        display: none;
+    }
+}
+
+/* QR code dialog of links with "Show QR code" (menumanager.js): the code always dark on white (the
+   SVG has its own white quiet zone), so phones can scan it in a dark theme too; at most the width of
+   the dialog */
+.mm-qr-image {
+    display: block;
+    width: 240px;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 4px;
+}
+
+.mm-text-dialog-body img,
+.mm-text-html img {
+    max-width: 100%;
+    height: auto;
+}
+
+/* Mark of a menu entry ("New", "Beta", …; see menumanager.js applyExtras()): small, in green */
+.navbar-nav .mm-tag {
+    margin-inline-start: 0.4rem;
+    padding: 0.15em 0.4em;
+    background-color: #2fb344;
+    color: #fff;
+    font-size: 0.65rem;
+    font-weight: 600;
+    line-height: 1.2;
+    vertical-align: middle;
+}
+
+/* Quick search (palette.js, Ctrl+K): results with icon, name and section; the chosen one highlighted */
+.mm-palette .modal-dialog {
+    margin-top: 10vh;
+}
+
+.mm-palette-list {
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+.mm-palette-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.6rem;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.mm-palette-item.active,
+.mm-palette-item:hover {
+    background-color: var(--tblr-primary-lt, rgba(32, 107, 196, 0.1));
+}
+
+.mm-palette-section {
+    margin-inline-start: auto;
+    color: var(--tblr-secondary);
+    font-size: 0.8125rem;
+}
+
+/* The favorites (with "Frequently visited") and "Recently viewed" in the footer bar (favorites.js
+   addToFooter(), settings "favorites_place" / "recent_place" = "footer"): the favorites and
+   "Frequently visited" at the left end, "Recently viewed" at the right end, the links of the footer
+   between them (their alignment applies to the room left). Each group: a tiny caption with its mark
+   (star / flame / clock) above its links; only icons where the names do not fit in one row, then
+   the footer wraps into further rows. Narrow windows: only the icons (the name is the tooltip), as
+   for the links of the footer */
+.mm-footer:has(.mm-footer-quick) {
+    flex-wrap: wrap;
+    gap: 0 1rem;
+}
+
+.mm-footer-quick {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    max-width: 100%;
+    min-width: 0;
+}
+
+/* (the last group at the left end: the room after it goes to the links of the footer) */
+.mm-footer-quick-left-end {
+    margin-inline-end: auto;
+}
+
+.mm-footer-quick-recent {
+    margin-inline-start: auto;
+}
+
+/* The links of the footer between the groups: the room left (at least 8rem, else a row of its own) */
+.mm-footer:has(.mm-footer-quick) > .mm-footer-list {
+    flex: 1 1 8rem;
+    min-width: 0;
+}
+
+.mm-quick-caption {
+    overflow: hidden;
+    font-size: 0.5625rem;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    opacity: 0.7;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.mm-quick-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
+    min-width: 0;
+}
+
+.mm-footer-quick .mm-quick-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    max-width: 12rem;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+}
+
+.mm-footer-quick .mm-quick-link span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The pages found by the plugin itself a little paler than the favorites the user chose */
+.mm-footer-quick-frequent .mm-quick-link,
+.mm-footer-quick-recent .mm-quick-link {
+    opacity: 0.75;
+}
+
+/* Links are never underlined: under the mouse fully opaque, on a light tint of the text colour */
+.mm-footer-quick .mm-quick-link:hover,
+.mm-footer-quick .mm-quick-link:focus-visible {
+    border-radius: 3px;
+    background-color: color-mix(in srgb, currentColor 12%, transparent);
+    opacity: 1;
+    text-decoration: none;
+}
+
+/* Not enough room for the names in one row (favorites.js fitFooterGroups(): class
+   "mm-quick-compact") and in narrow windows anyway: only the icons */
+.mm-footer.mm-quick-compact .mm-footer-quick .mm-quick-link span {
+    display: none;
+}
+
+.mm-footer.mm-quick-compact .mm-footer-quick .mm-quick-link i {
+    font-size: 1.125rem;
+}
+
+@media (max-width: 991.98px) {
+    .mm-footer-quick .mm-quick-link span {
+        display: none;
+    }
+
+    .mm-footer-quick .mm-quick-link i {
+        font-size: 1.125rem;
+    }
+}
+
+/* The same groups in GLPI's user menu ("usermenu"): an entry with a chevron that opens its links
+   below it, indented */
+.mm-usermenu-quick {
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.mm-usermenu-quick-chevron {
+    transition: transform 0.2s;
+}
+
+.mm-usermenu-quick[aria-expanded="true"] .mm-usermenu-quick-chevron {
+    transform: rotate(180deg);
+}
+
+.mm-usermenu-quick-list > .mm-quick-link {
+    padding-inline-start: 2.25rem;
+}
+
+.mm-usermenu-quick-list > .mm-quick-link > i {
+    margin-inline-end: 0.5rem;
+}
+
+/* Headings inside such a list (groups of the favorites, "Frequently visited"): indented like the links */
+.mm-usermenu-quick-list > .dropdown-header {
+    padding-inline-start: 2.25rem;
+}
+
+/* GLPI's own bars that stick to the bottom of the window (buttons of tickets, changes and problems,
+   the pager and the actions of lists and of the search criteria): above the fixed footer instead of
+   below it, where it covered their buttons. The same as GLPI does for its debug bar.
+   --mm-reserve-footer: the room the fixed footer takes at the bottom (0 without it) */
+body.mm-has-footer-fixed {
+    --mm-reserve-footer: var(--mm-footer-h, 40px);
+}
+
+body.mm-has-footer-fixed :is(.itil-footer, .search-footer, .search_actions, .sort_actions) {
+    bottom: var(--mm-reserve-footer, 0px);
+}
+
+/* Phones: GLPI fixes the buttons of tickets 8 px above the bottom of the window */
+@media (max-width: 575.98px) {
+    body.mm-has-footer-fixed .itil-footer {
+        bottom: calc(8px + var(--mm-reserve-footer, 0px));
+    }
+}
+
+/* Wide windows: GLPI gives tickets, changes and problems the height of the window less its bars
+   (197 px; 257 px in the horizontal layout), so their buttons stand at the bottom; less the fixed
+   footer too, so they are not pushed below it */
+@media (min-width: 992px) {
+    body.mm-has-footer-fixed:not(.horizontal-layout) .itil-object {
+        height: calc(100vh - 197px - var(--mm-reserve-footer, 0px));
+    }
+
+    body.mm-has-footer-fixed.horizontal-layout .itil-object {
+        height: calc(100vh - 257px - var(--mm-reserve-footer, 0px));
+    }
+}
+
+
+/* Footer (menumanager.js buildFooter(), see Footer): a bar at the end of GLPI's page area with the
+   links next to each other. Grey by default (a little of the text colour mixed into the surface,
+   so it also fits dark palettes); colours, background image, font size and height can be set
+   (Appearance::footerCss(): --mm-footer-bg, --mm-footer-fg, --mm-footer-height). */
+.mm-footer {
+    --mm-footer-bg: color-mix(in srgb, var(--tblr-body-color, #1f2937) 8%, var(--tblr-bg-surface, #ffffff));
+    --mm-footer-fg: var(--tblr-body-color, #1f2937);
+    display: flex;
+    align-items: center;
+    min-height: var(--mm-footer-height, 40px);
+    /* At the bottom of short pages (GLPI's page area is a column), after the content of long ones */
+    margin-top: auto;
+    padding: 0.25rem 1rem;
+    border-top: 1px solid var(--tblr-border-color, rgba(0, 0, 0, 0.1));
+    background-color: var(--mm-footer-bg);
+    color: var(--mm-footer-fg);
+    font-size: 0.875rem;
+}
+
+/* Header (menumanager.js buildBar("header"), see Header): the same kind of bar at the top, above
+   GLPI's top bar; light like GLPI's top bar by default; colours, background image, font size and
+   height can be set (Appearance: --mm-header-bg, --mm-header-fg, --mm-header-height). The lists,
+   links and alignments are the ones of the footer below. */
+.mm-header {
+    --mm-header-bg: var(--tblr-bg-surface, #ffffff);
+    --mm-header-fg: var(--tblr-body-color, #1f2937);
+    display: flex;
+    align-items: center;
+    min-height: var(--mm-header-height, 48px);
+    padding: 0.25rem 1rem;
+    border-bottom: 1px solid var(--tblr-border-color, rgba(0, 0, 0, 0.1));
+    background-color: var(--mm-header-bg);
+    color: var(--mm-header-fg);
+    font-size: 0.875rem;
+    /* Own layer above GLPI's sticky bars (e.g. the search bar of lists, z-index 1021), so the menus
+       opening from the header (sections, user menu) are not covered; below dialogs (1050) */
+    position: relative;
+    z-index: 1031;
+}
+
+/* Fixed: stays at the top of the window; GLPI's top bar (sticky too) sticks below it */
+.mm-header.mm-header-fixed {
+    position: sticky;
+    top: 0;
+}
+
+/* Next to GLPI's menu as a column, like GLPI's top bar (from GLPI's width of the column on, folded
+   70 px; the header must not lie over the menu and its logo). With GLPI's menu on the right or an
+   extra menu the margins come from the same rules as for the page: appearance stylesheet, panel.css.
+   "mm-header-full" (option "full"): over the whole width, GLPI's menu starts at the lower edge of the
+   header (--mm-header-side, menumanager.js buildBar()); the extra menu likewise, see panel.css */
+@media (min-width: 992px) {
+    body.vertical-layout .sidebar ~ .mm-header:not(.mm-header-full) {
+        margin-inline-start: 15rem;
+        transition: margin-inline-start var(--animate-duration);
+    }
+
+    body.vertical-layout.navbar-collapsed .sidebar ~ .mm-header:not(.mm-header-full) {
+        margin-inline-start: 70px;
+    }
+
+    body.vertical-layout.mm-has-header-full .sidebar {
+        top: var(--mm-header-side, 0px);
+    }
+
+    /* The footer over the whole width (option "full"): the menu ends at its upper edge */
+    body.vertical-layout.mm-has-footer-full .sidebar {
+        bottom: var(--mm-footer-side, 0px);
+    }
+
+    body.mm-has-header-fixed .page > header.navbar.sticky-lg-top {
+        top: var(--mm-header-offset, 0px);
+    }
+}
+
+/* Not printed, like GLPI's own bars (class "d-print-none" there) */
+@media print {
+    .mm-header,
+    .mm-footer {
+        display: none !important;
+    }
+}
+
+/* Narrow windows: the links of the header wrap into further rows, so all of them stay visible (in
+   one row that scrolled sideways the ones on the right were cut off and hardly anybody found them).
+   "min-width: 0" and "max-width: 100%": a flex item is otherwise at least as wide as its content, and
+   one long entry (e.g. the breadcrumbs) pushed the whole page wider than the window (phones then widen
+   the page, and dialogs and the extra menu, fixed in the window, land in the wrong place). The
+   breadcrumbs wrap inside their entry too. The room GLPI's top bar keeps until the header is built
+   is the height of the header on the last visit (cookie, MenuHook::headerReserve()), so the extra
+   rows do not make the page jump. */
+@media (max-width: 991.98px) {
+    .mm-header .mm-footer-list {
+        flex-wrap: wrap;
+        min-width: 0;
+    }
+
+    .mm-header .mm-footer-list > li {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .mm-header .mm-header-widget {
+        flex-wrap: wrap;
+    }
+
+    .mm-header .breadcrumb {
+        flex-wrap: wrap;
+    }
+}
+
+/* The parts of GLPI's top bar moved into the header: in one line with the links */
+.mm-header-widget {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.mm-header-widget > nav .breadcrumb {
+    margin: 0;
+}
+
+/* GLPI's search field: not higher than the header leaves room for (at most 36 px) */
+.mm-header-search .form-control,
+.mm-header-search .input-group-text {
+    height: min(2.25rem, calc(var(--mm-header-height, 48px) - 0.5rem));
+    min-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: inherit;
+}
+
+/* The button of the magnifier as high as the field: at its own height its hover colour covered the frame */
+.mm-header-search .input-group-text .btn {
+    height: 100%;
+    min-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    background: transparent;
+    border-color: transparent;
+}
+
+/* Option "search_expand": only the magnifier until a click opens the field (menumanager.js
+   collapsibleSearch()) */
+.mm-search-collapsible .form-control {
+    width: 14rem;
+    transition: width var(--animate-duration, 0.2s), opacity var(--animate-duration, 0.2s);
+}
+
+/* Closed: not to be seen, and neither reached with Tab nor read by screen readers (menumanager.js
+   also takes it out of the Tab order); the magnifier stays reachable. "visibility" changes at the end
+   of the closing animation; opening (the rule above, without it) shows the field at once, so it can
+   take the cursor right away */
+.mm-search-collapsible.mm-search-closed .form-control {
+    transition: width var(--animate-duration, 0.2s), opacity var(--animate-duration, 0.2s), visibility var(--animate-duration, 0.2s);
+    width: 0;
+    padding-left: 0;
+    padding-right: 0;
+    border-color: transparent;
+    opacity: 0;
+    visibility: hidden;
+}
+
+.mm-search-collapsible.mm-search-closed .input-group-text {
+    border-color: transparent;
+    background: transparent;
+}
+
+/* The user menu in the header: GLPI's picture (40 px) and padding made it the highest part. Smaller
+   picture, tighter lines: about the height of the search, in a low header less */
+/* The user menu in the left half of the header (class set by menumanager.js when it opens): it
+   slides in from the left instead of from the right ("animate__fadeInRight" of GLPI) and its submenus
+   (profile, entity) open to the right – as the user menu in the sidebar with GLPI's menu on the right
+   (Appearance). That it opens to the right of its button, with its little arrow on the left, comes
+   from menumanager.js taking away "dropdown-menu-end" (Bootstrap places it by that class) */
+.mm-header-usermenu.mm-usermenu-start .dropdown-menu.animate__fadeInRight {
+    animation-name: fadeInLeft;
+}
+
+.mm-header-usermenu.mm-usermenu-start .user-menu .dropstart > .dropdown-menu[data-bs-popper] {
+    right: auto !important;
+    left: 100% !important;
+    margin-right: 0 !important;
+    margin-left: var(--tblr-dropdown-spacer, 0.125rem) !important;
+}
+
+/* (the arrow of the buttons of these submenus points to the right then) */
+.mm-header-usermenu.mm-usermenu-start .user-menu .dropstart > .dropdown-toggle::after {
+    transform: rotate(-135deg);
+}
+
+.mm-header-usermenu .user-menu-dropdown-toggle {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+}
+
+.mm-header-usermenu .avatar {
+    --tblr-avatar-size: min(2rem, calc(var(--mm-header-height, 48px) - 0.5rem));
+    width: var(--tblr-avatar-size);
+    height: var(--tblr-avatar-size);
+    font-size: 0.75rem;
+}
+
+.mm-header-usermenu .user-menu-dropdown-toggle .mt-1 {
+    margin-top: 0.125rem !important;
+}
+
+.mm-header-usermenu .user-menu-dropdown-toggle > .d-xl-block {
+    font-size: 0.8125rem;
+}
+
+.mm-header-widget > .ms-md-4 {
+    margin-left: 0 !important;
+}
+
+/* "Hide GLPI's top bar" (only while the header holds the user menu, see Header::hidesGlpi()), and
+   never an empty bar: nothing can be seen in it at this width (menumanager.js watchGlpiBar()). Only
+   in GLPI's vertical layout: in the horizontal one the top bar holds GLPI's main menu */
+body.vertical-layout.mm-hide-glpi-header .page > header.navbar,
+body.vertical-layout.mm-has-header.mm-glpi-bar-empty .page > header.navbar {
+    display: none !important;
+}
+
+/* GLPI's top bar without its user menu (moved into the header of the plugin): its last part, the
+   global search, stood right at the end of the bar – against the extra menu or the edge of the
+   window –, as GLPI's bar has no gutter of its own there (the user menu brought the space). The bar
+   gets the gutter of the content below it (".page-body", a ".container-fluid": half of Tabler's
+   --tblr-gutter-x, the variable of the bar's own ".container-fluid"), so the search ends exactly
+   where the content does – with the extra menu, GLPI's menu on either side and the pinned help
+   ("!important": GLPI gives the bar "pe-xl-0", Bootstrap's "padding-right: 0 !important") */
+body:has(.mm-header .user-menu) .page > header.navbar > .header-container {
+    padding-inline-end: calc(var(--tblr-gutter-x, 2rem) * 0.5) !important;
+}
+
+/* Fixed: stays at the bottom of the window while the page scrolls. "sticky" (not "fixed") keeps
+   its own room at the end of the page, so it never covers anything of GLPI. */
+.mm-footer.mm-footer-fixed {
+    position: sticky;
+    bottom: 0;
+    z-index: 1010;
+}
+
+.mm-footer-list {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* Alignment of the links (Footer::ALIGNS) */
+.mm-footer-align-left .mm-footer-list {
+    justify-content: flex-start;
+}
+
+.mm-footer-align-center .mm-footer-list {
+    justify-content: center;
+}
+
+.mm-footer-align-right .mm-footer-list {
+    justify-content: flex-end;
+}
+
+.mm-footer-align-spread .mm-footer-list {
+    justify-content: space-between;
+}
+
+.mm-footer-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.125rem 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+/* Links added by the plugin are not underlined on hover either, as everywhere in GLPI (the
+   footer, the header, the line above an embedded website, the help, the settings, dialogs) */
+.mm-footer-link:hover,
+:is(.mm-footer, .mm-header, .mm-view-bar, .mm-help, #mm-text-dialog, #mm-qr-dialog, .modal[data-mm-dialog], #mm-settings) a:hover {
+    text-decoration: none;
+}
+
+/* The hidden name below (position: absolute) must lie within its link: else it is placed on the
+   page as a whole, and in a header that scrolls sideways (narrow windows) it stood far right of the
+   window and made the page wider than the window – on phones the page then widened, and dialogs and
+   the extra menu landed in the wrong place */
+.mm-icon-only .mm-footer-link,
+.mm-header-breadcrumbs.mm-icon-only .breadcrumb-item a,
+.mm-header-usermenu.mm-icon-only .user-menu-dropdown-toggle {
+    position: relative;
+}
+
+/* Option "Icon only" (header, footer, breadcrumbs in the header): the name is gone from the eye,
+   but screen readers still read it (the usual "visually hidden" pattern: a 1 px box clipped away
+   instead of display: none) */
+.mm-icon-only .mm-footer-link,
+.mm-header-breadcrumbs.mm-icon-only .breadcrumb-item a {
+    gap: 0;
+}
+
+/* (the user menu: profile and entity next to the picture, "d-xl-block" in GLPI – kept as a block,
+   only clipped away) */
+.mm-icon-only .mm-icon-only-name,
+.mm-header-usermenu.mm-icon-only .user-menu-dropdown-toggle > div.pe-2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.mm-icon-only .mm-footer-link > i {
+    font-size: 1.25em;
+}
+
+.mm-footer-separator {
+    align-self: stretch;
+    width: 1px;
+    margin: 0.25rem 0;
+    background-color: currentColor;
+    opacity: 0.3;
+}
+
+.mm-footer-heading {
+    font-size: 0.75em;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    opacity: 0.75;
+}
+
+/* A section of the main menu in the footer opens upwards, in the colours of GLPI's dropdowns */
+.mm-footer-menu {
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+/* … and is not shown in the main menu (it stays there for the breadcrumbs, see MenuRenderer::FOOTER_CLASS);
+   likewise the favorites and "Recently viewed" while they are shown in the footer bar or the user
+   menu (MenuHook::QUICK_CLASS, copied there by favorites.js) */
+ul.navbar-nav > li.nav-item:has(> .nav-link i.mm-footer-only),
+ul.navbar-nav > li.nav-item:has(> .nav-link i.mm-header-only),
+ul.navbar-nav > li.nav-item:has(> .nav-link i.mm-usermenu-only),
+ul.navbar-nav > li.nav-item:has(> .nav-link i.mm-quick-only) {
+    display: none !important;
+}
+
+/* Sections of the main menu in the user menu (menumanager.js addUserMenuSections()): a heading and
+   its entries, below a line */
+.user-menu .mm-usermenu-section-head {
+    padding-top: 0.25rem;
+}
+
+/* A user menu longer than the window (menumanager.js fitUserMenu()): it scrolls itself (the page
+   behind it does not move on), and the sub-menus of profiles and entities open inside it – opening
+   to the left they would be cut off by the scrolling box (as GLPI does in narrow windows) */
+.user-menu .dropdown-menu.mm-usermenu-scroll {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.user-menu .dropdown-menu.mm-usermenu-scroll .dropstart .dropdown-menu {
+    position: static;
+    border-radius: unset;
+    box-shadow: unset;
+    background-color: rgb(0, 0, 0, 2%);
+    border-style: inset;
+    border-width: 2px 0;
+}
+
+
+/*
+ * Steady menus when changing pages (cross-document view transitions, Chromium 126+): GLPI's menu
+ * with its logo, the extra menu, the header and the footer stay as they were on the last page until
+ * the new page has built its own. GLPI streams its pages and loads the scripts of plugins at the
+ * end, so the browser paints the new page before the plugin has built its menus (the extra menu's
+ * entries, the header and the footer popped in 0.2–1 s later), at first sometimes without GLPI's
+ * menu at all (a blank page for one frame: the logo "blinked").
+ * How: the old page names these parts at "pageswap" (menumanager.js, holdMenusAcrossPages()), the
+ * browser keeps their snapshot over the new page; the new page has no names, so the snapshots
+ * have nothing to morph into and are simply held (fallback: 2 s, then they fade out) until
+ * menumanager.js marks <html> with "mm-page-ready" – then they fade out in 0.12 s and show the
+ * new page's menus below them. Firefox and older browsers ignore all of this.
+ * Only same-origin navigations of the tab (links, forms, back/forward; no reloads), as the
+ * browser decides; not with reduced motion wished in the system.
+ */
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+        navigation: auto;
+    }
+}
+
+/* The page itself is not part of the transition: it appears as without one (no cross-fade of the
+   whole window) */
+:root {
+    view-transition-name: none;
+}
+
+/* The layer of the snapshots lets clicks through to the new page (the browser would send them all
+   to <html> otherwise, so links did nothing until the end of the transition) */
+::view-transition {
+    pointer-events: none;
+}
+
+::view-transition-group(mm-sidebar),
+::view-transition-group(mm-panel),
+::view-transition-group(mm-header),
+::view-transition-group(mm-footer) {
+    animation: none;
+}
+
+::view-transition-old(mm-sidebar),
+::view-transition-old(mm-panel),
+::view-transition-old(mm-header),
+::view-transition-old(mm-footer) {
+    animation: mm-hold-snapshot 2s linear both;
+}
+
+html.mm-page-ready::view-transition-old(mm-sidebar),
+html.mm-page-ready::view-transition-old(mm-panel),
+html.mm-page-ready::view-transition-old(mm-header),
+html.mm-page-ready::view-transition-old(mm-footer) {
+    animation: mm-release-snapshot 0.12s ease-out both;
+}
+
+/* Fully visible, fading out only in the last tenth (the new page never built its menus, e.g. a
+   script error) */
+@keyframes mm-hold-snapshot {
+    0%,
+    90% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0;
+    }
+}
+
+@keyframes mm-release-snapshot {
+    from {
+        opacity: 1;
+    }
+
+    to {
+        opacity: 0;
+    }
+}
+
+/* Dialogs opened above another dialog (e.g. a question asked from the settings, "Who sees it?" above
+   the edit dialog): above it, with their own backdrop between both. Bootstrap gives every modal
+   (1055) and backdrop (1050) the same level; the second backdrop is raised to 1060, so a modal shown
+   above another one must be raised too – dialogs.js gives every such modal the class "mm-stacked"
+   (else the raised backdrop covered the question, e.g. "Remove licence", and the page could not be
+   used any more). On every page, as the dialogs of dialogs.js are */
+.modal.mm-stacked {
+    z-index: 1062;
+}
+
+.modal-backdrop.show ~ .modal-backdrop.show {
+    z-index: 1060;
+}
+
+/* Scrollbars of the menus, "Automatic" (default of the appearance, see Appearance::SCROLL_PARTS; own
+   colours and narrow ones come from the stylesheet of the appearance): the bar in the text colour of
+   the part, faded (so lighter on a dark menu, darker on a light one), on a transparent track.
+   "scrollbar-color" (Firefox, Chromium 121+) is inherited by the scrolling elements inside; the
+   "::-webkit-scrollbar" parts for Safari and older Chromium (newer ones ignore them then) */
+aside.sidebar,
+.mm-side-panel,
+.mm-preview-menu,
+.user-menu .dropdown-menu,
+.mm-footer .dropdown-menu,
+.mm-header .dropdown-menu {
+    scrollbar-color: color-mix(in srgb, currentColor 35%, transparent) transparent;
+}
+
+:is(aside.sidebar, .mm-side-panel, .user-menu .dropdown-menu, .mm-footer .dropdown-menu, .mm-header .dropdown-menu)::-webkit-scrollbar,
+:is(aside.sidebar, .mm-side-panel, .user-menu .dropdown-menu, .mm-footer .dropdown-menu, .mm-header .dropdown-menu) ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+:is(aside.sidebar, .mm-side-panel, .user-menu .dropdown-menu, .mm-footer .dropdown-menu, .mm-header .dropdown-menu)::-webkit-scrollbar-thumb,
+:is(aside.sidebar, .mm-side-panel, .user-menu .dropdown-menu, .mm-footer .dropdown-menu, .mm-header .dropdown-menu) ::-webkit-scrollbar-thumb {
+    background-color: color-mix(in srgb, currentColor 35%, transparent);
+    border-radius: 999px;
+}
+
+:is(aside.sidebar, .mm-side-panel, .user-menu .dropdown-menu, .mm-footer .dropdown-menu, .mm-header .dropdown-menu)::-webkit-scrollbar-track,
+:is(aside.sidebar, .mm-side-panel, .user-menu .dropdown-menu, .mm-footer .dropdown-menu, .mm-header .dropdown-menu) ::-webkit-scrollbar-track {
+    background-color: transparent;
+}

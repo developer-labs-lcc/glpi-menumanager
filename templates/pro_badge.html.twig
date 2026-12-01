@@ -1,0 +1,54 @@
+{#
+ # Menu Manager – rename, hide, move and add entries of the GLPI main menu.
+ #
+ # Marks of the Pro functions (see Pro), green once unlocked, red during the trial and after it. They
+ # stay when the functions are unlocked, so users see what they would lose without Pro. A click shows
+ # a note on the state (editor.js; the state is in the data of the editor, "pro").
+ # - badge(pro, feature): badge "PRO" with a crown next to the name of a Pro option, after the "?"
+ #   of the help,
+ # - help_badge(pro, feature): the same badge after the heading of a section or question of the help
+ #   (help.html.twig); without the state (users who may not change the layouts also read the help)
+ #   it looks the same, red, but is no button,
+ # - mark(pro, feature): a small round crown at the top right corner of a Pro button (the button
+ #   itself carries data-mm-pro-button="<feature>", which makes it show the note instead of acting
+ #   while the Pro functions are switched off, also for users who see no marks).
+ # Imported where it is used: {% import '@menumanager/pro_badge.html.twig' as mmpro %}, then
+ # {{ mmpro.badge(pro, 'sync') }}.
+ #
+ # @link      https://developer-labs.com/en/glpi-development/
+ # @copyright Developer Labs LLC
+ # @license   GPL-3.0-or-later – see LICENSE
+ # @version   0.9.0
+ # @created   2026-11-03
+ #}
+{# pro: Pro::status() (no badge without it); feature: key of the function in Pro::features() (its
+   name for screen readers; the note lists some other ones) #}
+{% macro badge(pro, feature) -%}
+    {%- if pro -%}
+        {%- set label = __('Pro function: %s', 'menumanager')|format(pro.features[feature]|default(feature)) -%}
+        <button type="button" class="mm-pro-badge {{ pro.state == 'licensed' ? 'mm-pro-on' : 'mm-pro-off' }}" data-mm-pro="{{ feature }}" title="{{ label }}" aria-label="{{ label }}" aria-haspopup="dialog" aria-expanded="false"><i class="ti ti-crown" aria-hidden="true"></i><span>PRO</span></button>
+    {%- endif -%}
+{%- endmacro %}
+
+{# The badge after a heading of the help: badge() with the state, else the same look without a note
+   (red: the state is unknown; role "img" with its label, as it is no button) #}
+{% macro help_badge(pro, feature) -%}
+    {%- if pro -%}
+        {{- _self.badge(pro, feature) -}}
+    {%- else -%}
+        {%- set label = __('Pro function', 'menumanager') -%}
+        <span class="mm-pro-badge mm-pro-off mm-pro-static" role="img" title="{{ label }}" aria-label="{{ label }}"><i class="ti ti-crown" aria-hidden="true"></i><span aria-hidden="true">PRO</span></span>
+    {%- endif -%}
+{%- endmacro %}
+
+{# The crown at the corner of a Pro button (decoration: the button's own label says "Pro function") #}
+{% macro mark(pro, feature) -%}
+    {%- if pro -%}
+        <span class="mm-pro-mark {{ pro.state == 'licensed' ? 'mm-pro-on' : 'mm-pro-off' }}" aria-hidden="true"><i class="ti ti-crown"></i></span>
+    {%- endif -%}
+{%- endmacro %}
+
+{# The label of a Pro button for screen readers and its tooltip: "<label> (Pro function)" with marks #}
+{% macro label(pro, text) -%}
+    {{- pro ? __('%s (Pro function)', 'menumanager')|format(text) : text -}}
+{%- endmacro %}

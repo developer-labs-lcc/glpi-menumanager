@@ -1,0 +1,57 @@
+{#
+ # Menu Manager – rename, hide, move and add entries of the GLPI main menu.
+ # Page of GLPI showing another website of an own link in an iframe (Controller\ViewController).
+ # @link      https://developer-labs.com/en/glpi-development/
+ # @copyright Developer Labs LLC
+ # @license   GPL-3.0-or-later – see LICENSE
+ # @version   0.9.0
+ # @created   2026-10-23
+ #}
+{% if is_helpdesk %}
+    {{ call('Html::helpHeader', [title, sector, item]) }}
+{% else %}
+    {{ call('Html::header', [title, '', sector, item]) }}
+{% endif %}
+<link rel="stylesheet" href="{{ call('GlpiPlugin\\Menumanager\\Asset::url', ['css/view.css']) }}">
+
+<div class="mm-view">
+    {# One compact line above the website: open it in a new tab (if it cannot be embedded), edit the
+       entry; can be switched off per link (option "bar") #}
+    {% if show_bar %}
+    <div class="mm-view-bar">
+        <a href="{{ url }}" target="_blank" rel="noopener noreferrer">
+            <i class="ti ti-external-link" aria-hidden="true"></i> {{ __('Open in a new tab', 'menumanager') }}
+        </a>
+        {% if edit_url %}
+            <a href="{{ edit_url }}">
+                <i class="ti ti-pencil" aria-hidden="true"></i> {{ __('Edit menu entry', 'menumanager') }}
+            </a>
+        {% endif %}
+    </div>
+    {% endif %}
+    <div class="mm-view-frame" id="mm-view-frame">
+        {# Its name for screen readers as aria-label, not as "title": the browser shows a title as a
+           tooltip, which stayed over the website after a menu at the edge slid back (while a menu
+           is out, the frame takes no mouse, see autohide.css).
+           "sandbox": the website may run scripts, send forms, open pop-ups and downloads, but not
+           navigate GLPI's page itself (no "allow-top-navigation": it cannot replace GLPI with a fake
+           login page). Without "clipboard-write" it cannot change what the user copies. Embedded are
+           only other websites (see Layout::sanitizeEntry()), so "allow-same-origin" gives it its own
+           origin, never GLPI's. #}
+        <iframe src="{{ url }}" aria-label="{{ title }}" referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen"
+                sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals allow-presentation"></iframe>
+        {# Shown until the website has loaded (removed by view.js) #}
+        <div class="mm-view-loading" role="status">
+            <div class="spinner-border text-secondary" aria-hidden="true"></div>
+            <span class="visually-hidden">{{ __('Loading…', 'menumanager') }}</span>
+        </div>
+    </div>
+</div>
+
+<script src="{{ call('GlpiPlugin\\Menumanager\\Asset::url', ['js/view.js']) }}"></script>
+
+{% if is_helpdesk %}
+    {{ call('Html::helpFooter') }}
+{% else %}
+    {{ call('Html::footer') }}
+{% endif %}

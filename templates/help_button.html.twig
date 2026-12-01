@@ -1,0 +1,27 @@
+{#
+ # Menu Manager – rename, hide, move and add entries of the GLPI main menu.
+ #
+ # The "?" button next to a label of the editor's dialogs: it opens the help (side panel, see
+ # help.html.twig) at a chapter or at a section of a chapter. editor.js handles every element with
+ # data-mm-help="<key>" (openHelp()), so nothing else is needed here.
+ # Imported where it is used: {% import '@menumanager/help_button.html.twig' as mmhelp %}, then
+ # {{ mmhelp.button('links-open', __('Open', 'menumanager')) }}.
+ #
+ # @link      https://developer-labs.com/en/glpi-development/
+ # @copyright Developer Labs LLC
+ # @license   GPL-3.0-or-later – see LICENSE
+ # @version   0.9.0
+ # @created   2026-11-03
+ #}
+{# key: chapter or section of the help ("mm-help-<key>"); the section must be shown to the user
+   (sections with "admin" and the chapter "appearance" are left out for some users, see
+   help.html.twig) – an empty key gives no button at all, for such users.
+   topic: what the help is about, for the tooltip and screen readers ("Help: Embedded websites");
+   empty: only "Help". #}
+{# ("-" trims the white space around the tags, so no stray space ends up next to the label) #}
+{% macro button(key, topic) -%}
+    {%- if key -%}
+        {%- set label = topic ? __('Help: %s', 'menumanager')|format(topic) : __('Help', 'menumanager') -%}
+        <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline mm-help-button" data-mm-help="{{ key }}" title="{{ label }}" aria-label="{{ label }}"><i class="ti ti-help-circle" aria-hidden="true"></i></button>
+    {%- endif -%}
+{%- endmacro %}

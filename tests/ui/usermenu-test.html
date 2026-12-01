@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<!--
+  Menu Manager – rename, hide, move and add entries of the GLPI main menu.
+
+  Browser test of the user menu (menumanager.js, applyUserMenu()): GLPI's user menu as GLPI 11/12
+  renders it (templates/layout/parts/user_header.html.twig) – TWICE, like GLPI does (sidebar for
+  narrow screens, header for wide ones) – plus the meta "menumanager-usermenu" of a layout.
+  Also the footer (buildFooter(), meta "menumanager-footer") with a section of the main menu.
+  Run by tests/ui/run.sh; results in <pre id="ui-result">.
+
+  @link      https://developer-labs.com/en/glpi-development/
+  @copyright Developer Labs LLC
+  @license   GPL-3.0-or-later – see LICENSE
+  @version   0.9.0
+  @created   2026-10-27
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>User menu test</title>
+<link rel="stylesheet" href="../../public/css/menumanager.css">
+<!-- The layout: profile and debug hidden, GLPI's separators all hidden (= none), one named
+     separator ("Account") before "My settings", one own link at the end; "Help" opens in a pop-up -->
+<meta name="menumanager-usermenu" content='[
+  {"key": "profile", "hidden": true, "title": "", "icon": ""},
+  {"key": "debug", "hidden": true, "title": "", "icon": ""},
+  {"key": "language", "hidden": false, "title": "", "icon": ""},
+  {"key": "help", "hidden": false, "title": "Support", "icon": "ti ti-lifebuoy", "target": "popup"},
+  {"key": "about", "hidden": false, "title": "", "icon": ""},
+  {"kind": "separator", "title": "Account"},
+  {"key": "preferences", "hidden": false, "title": "", "icon": ""},
+  {"key": "logout", "hidden": false, "title": "", "icon": ""},
+  {"kind": "link", "title": "User wiki", "icon": "ti ti-book", "url": "https://wiki.example.com/", "blank": true, "qr": "https://wiki.example.com/"}
+]'>
+<!-- Links with "Show QR code" on the page: address of the codes and texts (MenuHook::qrSettings()) -->
+<meta name="menumanager-qr" content='{"url":"/glpi/plugins/menumanager/qr","texts":{"show":"Show QR code","alt":"QR code of the address","address":"Address","hint":"Scan the code with your phone","copy":"Copy","copied":"Copied","close":"Close","open":"Open here"}}'>
+</head>
+<body>
+<template id="glpi-user-menu">
+  <div class="navbar-nav flex-row order-md-last user-menu">
+    <div class="nav-item dropdown">
+      <a href="#" class="nav-link dropdown-toggle user-menu-dropdown-toggle">glpi</a>
+      <div class="dropdown-menu dropdown-menu-end mt-1 dropdown-menu-arrow" data-testid="user-menu-dropdown">
+        <h6 class="dropdown-header">glpi</h6>
+        <a href="#" class="dropdown-item dropdown-toggle"><i class="ti ti-user-check"></i> Super-Admin</a>
+        <span class="dropdown-item dropdown-item-text"><i class="ti ti-stack"></i> Root entity</span>
+        <div class="dropdown-divider"></div>
+        <a href="/ajax/switchdebug.php" class="dropdown-item"><i class="ti ti-bug debug"></i> Debug mode disabled</a>
+        <div class="dropdown-item"><i class="ti ti-language"></i> <select><option>English</option></select></div>
+        <div class="dropdown-divider"></div>
+        <a href="https://help.example.com" class="dropdown-item"><i class="ti ti-help"></i> Help</a>
+        <a href="#" class="dropdown-item" id="show_about_modal_RAND"><i class="ti ti-info-circle"></i> About</a>
+        <div class="dropdown-divider"></div>
+        <a href="/front/preference.php" class="dropdown-item"><i class="ti ti-user-cog"></i> My settings</a>
+        <a href="/front/logout.php" class="dropdown-item"><i class="ti ti-logout"></i> Logout</a>
+      </div>
+    </div>
+  </div>
+</template>
+<!-- Header of GLPI (standard interface): the button "Create" goes before the user menu -->
+<header><div class="header-container"><div class="ms-md-4" id="mm-test-user-menu"></div></div></header>
+<!-- Entries of the main menu with an own text colour (class "mm-fg-<rrggbb>" on the icon, see MenuRenderer) -->
+<ul class="navbar-nav" id="mm-color-test">
+  <li class="nav-item"><a class="dropdown-item" href="/front/a.php" id="mm-colored"><i class="ti ti-book mm-fg-aa3300"></i><span>Coloured</span></a></li>
+  <li class="nav-item"><a class="dropdown-item" href="/front/b.php" id="mm-plain"><i class="ti ti-book mm-fg-zz3300"></i><span>Not a colour</span></a></li>
+  <li class="nav-item"><a class="dropdown-item" href="/front/c.php" id="mm-extra"><i class="ti ti-book mm-x-0a1b2c3d"></i><span>With extras</span></a></li>
+</ul>
+<!-- A section of the main menu shown in the footer (MenuRenderer::FOOTER_CLASS, Footer::sectionClass()) -->
+<ul class="navbar-nav" id="menu_test">
+  <li class="nav-item dropdown" id="mm-footer-source">
+    <button type="button" class="nav-link dropdown-toggle"><i class="ti ti-settings mm-footer-only mm-fs-1a2b3c4d"></i><span class="menu-label">Administration</span></button>
+    <div class="dropdown-menu">
+      <h6 class="dropdown-header">Administration</h6>
+      <a class="dropdown-item" href="/front/user.php" id="mm-footer-users"><i class="ti ti-user mm-fg-aa3300"></i><span>Users</span></a>
+      <a class="dropdown-item" href="/front/group.php"><i class="ti ti-users"></i><span>Groups</span></a>
+    </div>
+  </li>
+</ul>
+<!-- Own link with a text instead of an address (MenuRenderer::TEXT_PATH): shown in a dialog -->
+<ul class="navbar-nav" id="mm-text-test">
+  <li class="nav-item"><a class="dropdown-item" href="/plugins/menumanager/text/ctest0001" id="mm-text-link"><i class="ti ti-info-circle"></i><span>Opening hours</span></a></li>
+</ul>
+<!-- GLPI's page area: the footer goes at its end -->
+<div class="page-wrapper" id="mm-test-page"><div class="page-body">Page</div></div>
+<meta name="menumanager-footer" data-label="Footer" content='{"fixed":true,"align":"right","items":[
+  {"kind":"link","title":"Imprint","icon":"","url":"https://example.org/imprint","blank":true,"description":"Legal"},
+  {"kind":"separator","title":""},
+  {"kind":"separator","title":"Help","color":"#336699"},
+  {"kind":"section","class":"mm-fs-1a2b3c4d"},
+  {"kind":"section","class":"mm-fs-ffffffff"},
+  {"kind":"link","title":"Wiki","icon":"ti ti-book","url":"/front/wiki.php","blank":false,"description":"","icon_only":true}
+]}'>
+<!-- Descriptions and marks of entries (MenuHook::extras()) -->
+<meta name="menumanager-extras" content='{"mm-x-0a1b2c3d":{"d":"What it opens","t":"New","k":"w"}}'>
+<!-- Like page_header.html.twig (vertical layout): first in the sidebar, then in the header -->
+<aside class="navbar-vertical"><div class="d-lg-none" id="copy-sidebar"></div></aside>
+<header class="navbar"><div class="ms-md-4 d-none d-lg-block" id="copy-header"></div></header>
+<script>
+    ['copy-sidebar', 'copy-header'].forEach((id) => {
+        document.getElementById(id).append(document.getElementById('glpi-user-menu').content.cloneNode(true));
+    });
+    // "About" is an <a href="#"> in GLPI 11 (template above) but a <button> in GLPI 12: the header
+    // copy gets the GLPI 12 variant, so both are tested
+    const about = document.querySelector('#copy-header [id^="show_about_modal_"]');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = about.className;
+    button.id = about.id;
+    button.append(...about.childNodes);
+    about.replaceWith(button);
+</script>
+<script src="../../public/js/menumanager.js"></script>
+<!-- Quick search (palette.js): its settings as setup.php gives them -->
+<meta name="menumanager-palette" content='{"texts":{"title":"Quick search","placeholder":"","hint":"","none":"Nothing found.","ticket":"Ticket %d"},"actions":[{"name":"New Ticket","url":"/front/ticket.form.php","icon":"ti ti-alert-circle","section":"Action"}],"ticket_url":"/front/ticket.form.php?id="}'>
+<script src="../../public/js/palette.js"></script>
+<pre id="ui-result"></pre>
+<script>
+// After "load": menumanager.js arranges the menus on DOMContentLoaded, which comes after this script
+window.addEventListener('load', function () {
+    'use strict';
+    const results = [];
+    const check = (label, ok, extra) => results.push({label: label, ok: !!ok, extra: ok ? '' : (extra || '')});
+    // Visible content of one copy: lines ("---"), headings ("# name") and the texts of the visible entries
+    const visible = (menu) => Array.from(menu.children).filter((child) => !child.classList.contains('d-none')).map((child) => {
+        if (child.classList.contains('dropdown-divider')) {
+            return '---';
+        }
+        if (child.classList.contains('dropdown-header')) {
+            return '# ' + child.textContent.trim();
+        }
+        return child.textContent.replace(/\s+/g, ' ').trim();
+    });
+    const expected = ['# glpi', 'English', 'Support', 'About', '# Account', 'My settings', 'Logout', 'User wiki'];
+    ['copy-sidebar', 'copy-header'].forEach((id) => {
+        const menu = document.querySelector('#' + id + ' .dropdown-menu-end');
+        const label = 'user menu (' + (id === 'copy-header' ? 'header, visible on wide screens' : 'sidebar, narrow screens') + ')';
+        check(label + ': arranged', menu.dataset.mmArranged === '1');
+        check(label + ': no separator of GLPI left (all hidden in the layout)', !menu.querySelector('.dropdown-divider'));
+        check(label + ': entries in the order of the layout, hidden ones hidden', JSON.stringify(visible(menu)) === JSON.stringify(expected), JSON.stringify(visible(menu)));
+        check(label + ': hidden entries of GLPI kept in the page (d-none), not removed', !!menu.querySelector('a[href*="switchdebug.php"].d-none'));
+        check(label + ': renamed entry got its icon', !!menu.querySelector('a[href="https://help.example.com"] > i.ti-lifebuoy'));
+        const own = Array.from(menu.querySelectorAll('a.dropdown-item')).find((link) => link.textContent.includes('User wiki'));
+        check(label + ': own link opens in a new tab', !!own && own.target === '_blank');
+        // "Help" in a pop-up window: GLPI's address, a window without toolbars instead of the page
+        const opened = [];
+        const realOpen = window.open;
+        window.open = (url, name, features) => {
+            opened.push([url, name, features]);
+            return null;
+        };
+        const help = menu.querySelector('a[href="https://help.example.com"]');
+        const click = new MouseEvent('click', {bubbles: true, cancelable: true});
+        help.dispatchEvent(click);
+        window.open = realOpen;
+        check(label + ': "Help" opens GLPI\'s help in a pop-up window, not in the page', click.defaultPrevented && opened.length >= 1 && opened[0][0] === 'https://help.example.com/'
+            && opened[0][1] === 'glpi-help' && /^popup,width=\d+,height=\d+$/.test(opened[0][2]), JSON.stringify(opened));
+    });
+    // Own text colours of the main menu: the link gets the colour of its icon's class
+    check('main menu: link coloured by the class of its icon', document.getElementById('mm-colored').style.color === 'rgb(170, 51, 0)');
+    check('… not with an invalid colour', document.getElementById('mm-plain').style.color === '');
+    const extra = document.getElementById('mm-extra');
+    check('main menu: description as tooltip (with the shortcut), mark as badge behind the name', extra.title === 'What it opens (Alt+Shift+W)' && extra.querySelectorAll('.mm-tag').length === 1
+        && extra.querySelector('.mm-tag').textContent === 'New');
+    // Keyboard shortcut: Alt+Shift+W clicks the link (the click is caught here, the page stays)
+    let shortcutClicked = false;
+    extra.addEventListener('click', (event) => {
+        event.preventDefault();
+        shortcutClicked = true;
+    });
+    document.body.dispatchEvent(new KeyboardEvent('keydown', {key: 'W', code: 'KeyW', altKey: true, shiftKey: true, bubbles: true, cancelable: true}));
+    check('… Alt+Shift+W opens the entry with that shortcut', shortcutClicked);
+    // Quick search: menu entries by name (best match first), a ticket by its number, the actions
+    const found = (term) => window.MenuManagerPalette.results(term).map((entry) => entry.name);
+    check('quick search: menu entries by their name, best match first', found('colo')[0] === 'Coloured' && found('colo').includes('Not a colour'), JSON.stringify(found('colo')));
+    check('… letters in order also match ("wth" finds "With extras")', found('wth').includes('With extras'), JSON.stringify(found('wth')));
+    check('… "#42" and "42": the ticket with that number', found('#42')[0] === 'Ticket 42' && found('42')[0] === 'Ticket 42'
+        && window.MenuManagerPalette.results('#42')[0].url === '/front/ticket.form.php?id=42');
+    check('… the actions too', found('new t')[0] === 'New Ticket');
+    const create = document.getElementById('mm-create');
+    check('button "Create" before the user menu, with the actions as links', !!create && create.nextElementSibling === document.getElementById('mm-test-user-menu')
+        && create.querySelectorAll('a.dropdown-item[href="/front/ticket.form.php"]').length === 1);
+    // Footer: built at the end of GLPI's page area, fixed, links on the right
+    const footer = document.querySelector('#mm-test-page > .mm-footer:last-child');
+    check('footer: at the end of GLPI\'s page area, named for screen readers', !!footer && footer.getAttribute('aria-label') === 'Footer' && document.body.classList.contains('mm-has-footer'));
+    check('… fixed (sticky: keeps its own room, covers nothing), links on the right', !!footer && footer.classList.contains('mm-footer-fixed') && footer.classList.contains('mm-footer-align-right')
+        && window.getComputedStyle(footer).position === 'sticky' && window.getComputedStyle(footer.querySelector('.mm-footer-list')).justifyContent === 'flex-end');
+    const footerItems = footer ? Array.from(footer.querySelectorAll('.mm-footer-list > li')) : [];
+    check('… items in order (a section not in the menu left out)', JSON.stringify(footerItems.map((item) => item.className.replace('mm-icon-only', '').trim() || 'link')) === JSON.stringify(['link', 'mm-footer-separator', 'mm-footer-heading', 'dropup mm-footer-section', 'link']),
+        JSON.stringify(footerItems.map((item) => item.className)));
+    const imprint = footer ? footer.querySelector('a[href="https://example.org/imprint"]') : null;
+    check('… own link: new tab, description as tooltip, no icon when it has none', !!imprint && imprint.target === '_blank' && imprint.rel === 'noopener noreferrer' && imprint.title === 'Legal' && !imprint.querySelector('i'));
+    // Option "Icon only" in the footer too: the name hidden from the eye, as tooltip, still in the page
+    const wikiLink = footerItems[4] ? footerItems[4].querySelector('a') : null;
+    check('… a link with "icon only": the name as tooltip, hidden from the eye', !!wikiLink && footerItems[4].classList.contains('mm-icon-only') && wikiLink.title === 'Wiki'
+        && wikiLink.querySelector('.mm-icon-only-name').textContent === 'Wiki' && wikiLink.querySelector('.mm-icon-only-name').getBoundingClientRect().width <= 1, wikiLink ? wikiLink.outerHTML : 'no link');
+    check('… heading with its colour, line hidden from screen readers', footerItems[2] && footerItems[2].textContent === 'Help' && footerItems[2].style.color === 'rgb(51, 102, 153)'
+        && footerItems[1] && footerItems[1].getAttribute('aria-hidden') === 'true');
+    const section = footer ? footer.querySelector('.mm-footer-section') : null;
+    const sectionButton = section ? section.querySelector('button.dropdown-toggle') : null;
+    check('… section of the menu: button with its icon and name, opens upwards', !!sectionButton && sectionButton.textContent.trim() === 'Administration' && section.classList.contains('dropup')
+        && !!sectionButton.querySelector('i.ti-settings') && !sectionButton.querySelector('i[class*="mm-"]'));
+    const copies = section ? Array.from(section.querySelectorAll('.dropdown-menu a.dropdown-item')) : [];
+    check('… its entries copied, with what the menu gave them (own colour), without ids', copies.map((link) => link.textContent.trim()).join(',') === 'Users,Groups'
+        && copies[0].style.color === 'rgb(170, 51, 0)' && !copies.some((link) => link.id));
+    check('… the section hidden in the main menu (still in the page)', window.getComputedStyle(document.getElementById('mm-footer-source')).display === 'none');
+    // Own link with a text: a click shows the text (as text, line breaks kept) in a dialog
+    const realFetch = window.fetch;
+    const fetched = [];
+    window.fetch = (url, options) => {
+        fetched.push({url: String(url), options: options});
+        return Promise.resolve(new Response(JSON.stringify({title: 'Opening hours', text: 'Mo–Fr 8–17\n<b>not bold</b>', close: 'Close'}), {status: 200}));
+    };
+    // Bootstrap is not loaded on this page: a stand-in for its dialog
+    const realBootstrap = window.bootstrap;
+    window.bootstrap = {Modal: {getOrCreateInstance: (element) => ({show: () => element.classList.add('show')})}};
+    const textClick = new MouseEvent('click', {bubbles: true, cancelable: true, button: 0});
+    document.getElementById('mm-text-link').dispatchEvent(textClick);
+    setTimeout(() => {
+        const textDialog = document.getElementById('mm-text-dialog');
+        check('text link: the click opens a dialog instead of the page, the text asked for as JSON', textClick.defaultPrevented && fetched.length === 1
+            && fetched[0].url.endsWith('/plugins/menumanager/text/ctest0001') && fetched[0].options.headers['X-Requested-With'] === 'XMLHttpRequest', JSON.stringify(fetched.map((f) => f.url)));
+        check('… title and text set as text (no HTML), line breaks kept', !!textDialog && textDialog.classList.contains('show') && textDialog.querySelector('.modal-title').textContent === 'Opening hours'
+            && textDialog.querySelector('.modal-body').textContent === 'Mo–Fr 8–17\n<b>not bold</b>' && !textDialog.querySelector('.modal-body b')
+            && textDialog.querySelector('.modal-body').style.whiteSpace === 'pre-line');
+        const ctrlClick = new MouseEvent('click', {bubbles: true, cancelable: true, button: 0, ctrlKey: true});
+        // The page itself would open: caught here so the test page stays
+        document.getElementById('mm-text-link').addEventListener('click', (event) => event.preventDefault(), {once: true});
+        document.getElementById('mm-text-link').dispatchEvent(ctrlClick);
+        check('… Ctrl+click: no dialog (the page opens, e.g. in a new tab)', fetched.length === 1);
+        // The menu the text was opened from stays open: Bootstrap's "hide.bs.dropdown" (with the click
+        // that would close it) is cancelled for clicks in the dialog and on text links only
+        const hideFor = (target) => {
+            const hide = new Event('hide.bs.dropdown', {bubbles: true, cancelable: true});
+            hide.clickEvent = {target: target};
+            document.querySelector('#copy-header .dropdown-toggle').dispatchEvent(hide);
+            return hide.defaultPrevented;
+        };
+        check('… the menu stays open: closing the dialog, a click in it or on a text link do not close it', hideFor(textDialog.querySelector('.btn-close')) && hideFor(textDialog)
+            && hideFor(document.getElementById('mm-text-link')));
+        check('… a click elsewhere still closes it', !hideFor(document.body) && !hideFor(document.getElementById('mm-colored')));
+        // A user menu longer than the window: when it is opened it gets the height up to the bottom of
+        // the window and scrolls itself; a short one stays as it is
+        const longMenu = document.querySelector('#copy-header .dropdown-menu-end');
+        const extraLinks = Array.from({length: 150}, (unused, i) => {
+            const link = document.createElement('a');
+            link.className = 'dropdown-item';
+            link.href = '#extra-' + i;
+            link.textContent = 'Extra ' + i;
+            link.style.display = 'block';
+            return link;
+        });
+        longMenu.append(...extraLinks);
+        longMenu.classList.add('show');
+        const opened = () => document.querySelector('#copy-header .dropdown-toggle').dispatchEvent(new Event('shown.bs.dropdown', {bubbles: true}));
+        opened();
+        const menuBox = longMenu.getBoundingClientRect();
+        check('user menu longer than the window: scrolls itself, ends within the window', longMenu.classList.contains('mm-usermenu-scroll') && longMenu.style.maxHeight !== ''
+            && menuBox.bottom <= window.innerHeight && longMenu.scrollHeight > longMenu.clientHeight
+            && window.getComputedStyle(longMenu).overflowY === 'auto' && window.getComputedStyle(longMenu).overscrollBehaviorY === 'contain', longMenu.style.maxHeight + ' / ' + menuBox.bottom + ' / ' + window.innerHeight);
+        extraLinks.forEach((link) => link.remove());
+        opened();
+        check('… a short one: no height of its own', !longMenu.classList.contains('mm-usermenu-scroll') && longMenu.style.maxHeight === '');
+        longMenu.classList.remove('show');
+        // Option "Without title" of the link (or its name hidden in the menu): the title only for
+        // screen readers, the header keeps its close button
+        window.fetch = () => Promise.resolve(new Response(JSON.stringify({title: 'Hours', text: 'Open daily', notitle: true, close: 'Close'}), {status: 200}));
+        window.MenuManagerTexts.open('/plugins/menumanager/text/ctest0001', 'Hours');
+        setTimeout(() => {
+            const noTitle = textDialog.querySelector('.modal-title');
+            check('text dialog without a title: hidden from the eye, still its name, the close button stays', noTitle.textContent === 'Hours' && noTitle.classList.contains('visually-hidden')
+                && textDialog.querySelector('.modal-header').classList.contains('mm-text-dialog-notitle') && !!textDialog.querySelector('.btn-close'), noTitle.className);
+            window.fetch = () => Promise.resolve(new Response(JSON.stringify({title: 'Hours', text: 'Open daily', notitle: false, close: 'Close'}), {status: 200}));
+            window.MenuManagerTexts.open('/plugins/menumanager/text/ctest0001', 'Hours');
+            setTimeout(() => {
+                check('… with a title again for a link without the option', !textDialog.querySelector('.modal-title').classList.contains('visually-hidden'));
+                // "Show QR code": a button next to the link opens the dialog, the link itself opens as always
+                const qrLink = document.querySelector('#copy-header a[data-mm-qr]');
+                const qrButton = qrLink ? qrLink.nextElementSibling : null;
+                check('QR code: the own link of the user menu carries its address, a button follows it in one row', !!qrLink && qrLink.dataset.mmQr === 'https://wiki.example.com/'
+                    && !!qrButton && qrButton.matches('button.mm-qr-button') && qrLink.parentElement.classList.contains('mm-qr-row'), qrLink ? qrLink.parentElement.outerHTML : 'no link');
+                check('… the button: QR code symbol, named for screen readers with the link', !!qrButton && !!qrButton.querySelector('i.ti.ti-qrcode')
+                    && qrButton.getAttribute('aria-label') === 'Show QR code: User wiki' && qrButton.title === 'Show QR code', qrButton ? qrButton.outerHTML : '');
+                check('… one button per link, also when added again', document.querySelectorAll('#copy-header .mm-qr-button').length === 1);
+                // What happens to clicks on the link: recorded at the end of the way (window) and stopped there (no new tab)
+                const linkClicks = [];
+                const record = (event) => {
+                    if (event.target === qrLink) {
+                        linkClicks.push(event.defaultPrevented);
+                        event.preventDefault();
+                    }
+                };
+                window.addEventListener('click', record);
+                let reachedDocument = false;
+                const onDocument = (event) => {
+                    reachedDocument = reachedDocument || event.target === qrButton || (event.target instanceof Element && !!event.target.closest('.mm-qr-button'));
+                };
+                document.addEventListener('click', onDocument);
+                qrLink.click();
+                check('… a click on the link: not caught, it opens as before', linkClicks.length === 1 && linkClicks[0] === false && !document.querySelector('#mm-qr-dialog.show'), JSON.stringify(linkClicks));
+                window.bootstrap = {Modal: {getOrCreateInstance: (element) => ({show: () => element.classList.add('show'), hide: () => element.classList.remove('show')})}};
+                qrButton.click();
+                const qrDialog = document.getElementById('mm-qr-dialog');
+                check('… a click on the button: the dialog with the name, the code and the address', !!qrDialog && qrDialog.classList.contains('show')
+                    && qrDialog.querySelector('.modal-title').textContent === 'User wiki'
+                    && qrDialog.querySelector('.mm-qr-image').getAttribute('src') === '/glpi/plugins/menumanager/qr?data=' + encodeURIComponent('https://wiki.example.com/')
+                    && qrDialog.querySelector('.mm-qr-image').alt === 'QR code of the address' && qrDialog.querySelector('.mm-qr-address').value === 'https://wiki.example.com/'
+                    && qrDialog.querySelector('.mm-qr-hint').textContent === 'Scan the code with your phone', qrDialog ? qrDialog.innerHTML : 'no dialog');
+                check('… the click of the button does not reach the page (a menu it is in stays open)', !reachedDocument);
+                check('… buttons "Copy", "Close" and "Open here"', qrDialog.querySelector('.mm-qr-copy').textContent.trim() === 'Copy'
+                    && qrDialog.querySelector('.modal-footer [data-bs-dismiss]').textContent === 'Close' && qrDialog.querySelector('.mm-qr-open').textContent === 'Open here');
+                qrDialog.querySelector('.mm-qr-open').click();
+                check('… "Open here": the dialog closes and the link is clicked as usual', !qrDialog.classList.contains('show') && linkClicks.length === 2 && linkClicks[1] === false, JSON.stringify(linkClicks));
+                window.removeEventListener('click', record);
+                document.removeEventListener('click', onDocument);
+                window.fetch = realFetch;
+                window.bootstrap = realBootstrap;
+                document.getElementById('ui-result').textContent = JSON.stringify(results);
+            }, 300);
+        }, 300);
+    }, 300);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,157 @@
+<root>
+   <name>Menu Manager</name>
+   <key>menumanager</key>
+   <state>stable</state>
+   <logo>https://raw.githubusercontent.com/developer-labs-lcc/glpi-menumanager/main/pics/logo_40.png</logo>
+   <description>
+      <short>
+         <en>Rename, hide, move and add entries of the GLPI main menu – for all profiles, per profile or per user, by drag and drop. Free, with paid Pro functions (30-day trial).</en>
+         <de>Einträge des GLPI-Hauptmenüs umbenennen, ausblenden, verschieben und hinzufügen – für alle Profile, je Profil oder je Benutzer, per Drag &amp; Drop. Kostenlos, mit kostenpflichtigen Pro-Funktionen (30 Tage Testphase).</de>
+         <fr>Renommer, masquer, déplacer et ajouter des entrées du menu principal de GLPI – pour tous les profils, par profil ou par utilisateur, par glisser-déposer. Gratuit, avec des fonctions Pro payantes (essai de 30 jours).</fr>
+      </short>
+      <long>
+         <en><![CDATA[
+Menu Manager adapts the main menu of GLPI (standard and simplified interface) to the way your users work, without changing GLPI or other plugins.
+
+- Reorder sections and entries by drag and drop or with arrow buttons, also move entries into other sections.
+- Rename sections and entries – for all languages or per language – and change their icons.
+- Hide sections and entries.
+- Add own sections and links to pages of GLPI (e.g. a saved search) or to other websites – in the same tab, in a new tab or embedded in GLPI (if the website allows it).
+- Entries of GLPI can open another page of GLPI, e.g. a saved search ("Tickets" → "My open tickets"), and stay highlighted with their breadcrumbs and buttons; saved searches can be chosen from a list.
+- Number of results of saved searches next to the menu entries, e.g. "My open tickets 7".
+- Links to forms, a new ticket with type and category, knowledge base articles and documents, chosen from lists – shown only to users who may open them; e-mail and phone links.
+- Star "Add to my favorites" next to the breadcrumbs: users put the current page with its filters and its icon into their favorites at the top of the menu.
+- Preview of the menu as a profile sees it, before saving.
+- Placeholders for the user's data ({login}, {email}, …) in links to other websites, e.g. for a personal wiki page.
+- Per entry: collapse the menu and/or hide the navigation when the page is opened from the menu, e.g. for dashboards.
+- Icons chosen from the Tabler icon catalog of GLPI, by category.
+- Separators and headings, own entries limited to profiles, versions with restore, export and import, GLPI's menu search following the layout.
+- One layout for all profiles of an interface, replaceable by an own layout per profile; copy a layout to other profiles.
+- Appearance of the menu: hide GLPI's logo or replace it with an own PNG (checked to fit the menu colour), own background colour and font size.
+- Reset everything without uninstalling; automatic backup before uninstalling, offered to restore after a new installation.
+- Menu on the right side (optional), an extra menu per user for chosen sections, and a built-in, translated help.
+- Rights per profile (read, update, own menu): with "own menu", every user can arrange a personal menu for themselves.
+- Entries added later by GLPI or new plugins appear automatically at the end of their section.
+- Breadcrumbs and the buttons of the pages (Add, Search, templates) keep working for moved and hidden entries.
+- Hiding only changes the menu; access is still controlled by the rights of the profiles.
+
+**Free and paid functions:** the functions above are mostly free and without limits. Some functions for larger organisations are **Pro functions and subject to a fee** – e.g. the header and the extra menu, usage statistics, synchronisation of several installations, limits by groups and entities, background images and own logos, number of results of saved searches, more versions and support. They can be tried free of charge for 30 days; after that they need a licence per number of users and year from [developer-labs.com](https://developer-labs.com/en/glpi-menu-manager/). Without a licence the free functions keep working.
+
+Need a GLPI plugin for your company? [Developer Labs LLC](https://developer-labs.com/en/glpi-development/) develops custom plugins – just [contact us](https://developer-labs.com/en/contact/).
+]]></en>
+         <de><![CDATA[
+Der Menü-Manager passt das Hauptmenü von GLPI (Standard-Ansicht und einfache Ansicht) an die Arbeitsweise Ihrer Anwender an, ohne GLPI oder andere Plugins zu verändern.
+
+- Bereiche und Einträge per Drag & Drop oder mit Pfeil-Buttons neu ordnen, Einträge auch in andere Bereiche verschieben.
+- Bereiche und Einträge umbenennen – für alle Sprachen oder je Sprache – und ihre Symbole ändern.
+- Bereiche und Einträge ausblenden.
+- Eigene Bereiche und Links zu Seiten von GLPI (z. B. einer gespeicherten Suche) oder zu anderen Websites hinzufügen – im selben Tab, in neuem Tab oder eingebettet in GLPI (wenn die Website es erlaubt).
+- Einträge von GLPI können eine andere Seite von GLPI öffnen, z. B. eine gespeicherte Suche („Tickets“ → „Meine offenen Tickets“), und bleiben samt Breadcrumbs und Buttons markiert; gespeicherte Suchen lassen sich aus einer Liste wählen.
+- Trefferzahlen gespeicherter Suchen neben den Menüeinträgen, z. B. „Meine offenen Tickets 7“.
+- Links zu Formularen, einem neuen Ticket mit Typ und Kategorie, Artikeln der Wissensdatenbank und Dokumenten, aus Listen gewählt – nur sichtbar für Benutzer, die sie öffnen dürfen; E-Mail- und Telefon-Links.
+- Stern „Zu meinen Favoriten hinzufügen“ neben den Breadcrumbs: Benutzer legen die aktuelle Seite samt Filtern und Symbol in ihre Favoriten oben im Menü.
+- Vorschau des Menüs, wie ein Profil es sieht, noch vor dem Speichern.
+- Platzhalter für die Daten des Benutzers ({login}, {email}, …) in Links zu anderen Websites, z. B. für eine persönliche Wiki-Seite.
+- Je Eintrag: Menü einklappen und/oder Navigation ausblenden, wenn die Seite über das Menü geöffnet wird, z. B. für Dashboards.
+- Symbole aus dem Tabler-Icon-Katalog von GLPI auswählen, nach Kategorien.
+- Trennlinien und Zwischenüberschriften, eigene Einträge nur für bestimmte Profile, Versionen mit Wiederherstellen, Export und Import, die Menüsuche von GLPI folgt dem Layout.
+- Ein Layout für alle Profile einer Ansicht, das je Profil durch ein eigenes ersetzt werden kann; Layouts lassen sich in andere Profile kopieren.
+- Darstellung des Menüs: GLPI-Logo ausblenden oder durch ein eigenes PNG ersetzen (es wird geprüft, ob es zur Menüfarbe passt), eigene Hintergrundfarbe und Schriftgröße.
+- Alles zurücksetzen, ohne zu deinstallieren; automatische Sicherung vor dem Deinstallieren, die nach einer Neuinstallation zum Wiederherstellen angeboten wird.
+- Menü auf der rechten Seite (optional), ein Zusatzmenü je Benutzer für ausgewählte Bereiche und eine eingebaute, übersetzte Hilfe.
+- Rechte je Profil (Lesen, Aktualisieren, eigenes Menü): mit „eigenes Menü“ kann sich jeder Benutzer ein persönliches Menü zusammenstellen.
+- Einträge, die GLPI oder neue Plugins später hinzufügen, erscheinen automatisch am Ende ihres Bereichs.
+- Breadcrumbs und die Buttons der Seiten (Hinzufügen, Suchen, Vorlagen) funktionieren auch bei verschobenen und ausgeblendeten Einträgen.
+- Ausblenden ändert nur das Menü; der Zugriff wird weiterhin über die Rechte der Profile gesteuert.
+
+**Kostenlose und kostenpflichtige Funktionen:** Die Funktionen oben sind größtenteils kostenlos und unbegrenzt. Einige Funktionen für größere Organisationen sind **Pro-Funktionen und kostenpflichtig** – z. B. Kopfleiste und Zusatzmenü, Nutzungsstatistik, Synchronisation mehrerer Installationen, Einschränkungen nach Gruppen und Einheiten, Hintergrundbilder und eigene Logos, Trefferzahlen gespeicherter Suchen, mehr Versionen und Support. Sie lassen sich 30 Tage kostenlos testen; danach brauchen sie eine Lizenz je Benutzerzahl und Jahr von [developer-labs.com](https://developer-labs.com/de/glpi-menue-manager/). Ohne Lizenz funktionieren die kostenlosen Funktionen weiter.
+
+Sie benötigen ein GLPI-Plugin für Ihr Unternehmen? [Developer Labs LLC](https://developer-labs.com/de/glpi-entwicklung/) entwickelt Plugins nach Maß – [sprechen Sie uns an](https://developer-labs.com/de/kontakt/).
+]]></de>
+         <fr><![CDATA[
+Menu Manager adapte le menu principal de GLPI (interface standard et simplifiée) à la façon de travailler de vos utilisateurs, sans modifier GLPI ni les autres plugins.
+
+- Réorganiser les sections et les entrées par glisser-déposer ou avec des flèches, y compris vers d'autres sections.
+- Renommer les sections et les entrées – pour toutes les langues ou par langue – et changer leurs icônes.
+- Masquer des sections et des entrées.
+- Ajouter des sections et des liens vers des pages de GLPI (p. ex. une recherche sauvegardée) ou vers d'autres sites – dans le même onglet, dans un nouvel onglet ou intégrés dans GLPI (si le site l'autorise).
+- Les entrées de GLPI peuvent ouvrir une autre page de GLPI, p. ex. une recherche sauvegardée (« Tickets » → « Mes tickets ouverts »), et restent mises en évidence avec leur fil d'Ariane et leurs boutons ; les recherches sauvegardées se choisissent dans une liste.
+- Nombre de résultats des recherches sauvegardées à côté des entrées du menu, p. ex. « Mes tickets ouverts 7 ».
+- Liens vers des formulaires, un nouveau ticket avec type et catégorie, des articles de la base de connaissances et des documents, choisis dans des listes – visibles uniquement pour les utilisateurs qui peuvent les ouvrir ; liens e-mail et téléphone.
+- Étoile « Ajouter à mes favoris » à côté du fil d'Ariane : les utilisateurs placent la page actuelle avec ses filtres et son icône dans leurs favoris en haut du menu.
+- Aperçu du menu tel qu'un profil le voit, avant l'enregistrement.
+- Variables pour les données de l'utilisateur ({login}, {email}, …) dans les liens vers d'autres sites, p. ex. pour une page wiki personnelle.
+- Par entrée : replier le menu et/ou masquer la navigation à l'ouverture de la page depuis le menu, p. ex. pour les tableaux de bord.
+- Icônes choisies dans le catalogue d'icônes Tabler de GLPI, par catégorie.
+- Séparateurs et intertitres, entrées propres limitées à certains profils, versions restaurables, export et import, la recherche de menu de GLPI suit la disposition.
+- Une disposition pour tous les profils d'une interface, remplaçable par une disposition propre à chaque profil ; copier une disposition vers d'autres profils.
+- Apparence du menu : masquer le logo de GLPI ou le remplacer par un PNG propre (vérifié pour s'accorder à la couleur du menu), couleur de fond et taille de police propres.
+- Tout réinitialiser sans désinstaller ; sauvegarde automatique avant la désinstallation, proposée à la restauration après une nouvelle installation.
+- Menu à droite (optionnel), un menu supplémentaire par utilisateur pour les sections choisies et une aide intégrée et traduite.
+- Droits par profil (lecture, modification, menu personnel) : avec « menu personnel », chaque utilisateur peut composer son propre menu.
+- Les entrées ajoutées plus tard par GLPI ou de nouveaux plugins apparaissent automatiquement à la fin de leur section.
+- Le fil d'Ariane et les boutons des pages (Ajouter, Rechercher, gabarits) restent fonctionnels pour les entrées déplacées ou masquées.
+- Masquer ne modifie que le menu ; l'accès reste géré par les droits des profils.
+
+**Fonctions gratuites et payantes :** les fonctions ci-dessus sont pour la plupart gratuites et sans limite. Certaines fonctions destinées aux grandes organisations sont des **fonctions Pro payantes** – par exemple l'en-tête et le menu supplémentaire, les statistiques d'utilisation, la synchronisation de plusieurs installations, les restrictions par groupes et entités, les images de fond et logos propres, le nombre de résultats des recherches sauvegardées, davantage de versions et le support. Elles peuvent être testées gratuitement pendant 30 jours ; ensuite, elles nécessitent une licence par nombre d'utilisateurs et par an, à acheter sur [developer-labs.com](https://developer-labs.com/en/glpi-menu-manager/). Sans licence, les fonctions gratuites continuent de fonctionner.
+
+Besoin d'un plugin GLPI pour votre entreprise ? [Developer Labs LLC](https://developer-labs.com/en/glpi-development/) développe des plugins sur mesure – [contactez-nous](https://developer-labs.com/en/contact/).
+]]></fr>
+      </long>
+   </description>
+   <homepage>https://github.com/developer-labs-lcc/glpi-menumanager</homepage>
+   <download>https://github.com/developer-labs-lcc/glpi-menumanager/releases</download>
+   <issues>https://github.com/developer-labs-lcc/glpi-menumanager/issues</issues>
+   <readme>https://github.com/developer-labs-lcc/glpi-menumanager/blob/main/README.md</readme>
+   <authors>
+      <author>Developer Labs LLC &amp; AI</author>
+   </authors>
+   <versions>
+      <version>
+         <num>0.9.0</num>
+         <compatibility>~11.0.0 || ~12.0.0</compatibility>
+         <download_url>https://github.com/developer-labs-lcc/glpi-menumanager/releases/download/0.9.0/glpi-menumanager-0.9.0.tar.bz2</download_url>
+      </version>
+   </versions>
+   <langs>
+      <lang>en_GB</lang>
+      <lang>en_US</lang>
+      <lang>de_DE</lang>
+   </langs>
+   <license>GPL-3.0-or-later</license>
+   <tags>
+      <en>
+         <tag>Menu</tag>
+         <tag>Navigation</tag>
+         <tag>Interface</tag>
+         <tag>Customization</tag>
+         <tag>Profiles</tag>
+      </en>
+      <de>
+         <tag>Menü</tag>
+         <tag>Navigation</tag>
+         <tag>Oberfläche</tag>
+         <tag>Anpassung</tag>
+         <tag>Profile</tag>
+      </de>
+      <fr>
+         <tag>Menu</tag>
+         <tag>Navigation</tag>
+         <tag>Interface</tag>
+         <tag>Personnalisation</tag>
+         <tag>Profils</tag>
+      </fr>
+   </tags>
+   <screenshots>
+      <screenshot>https://raw.githubusercontent.com/developer-labs-lcc/glpi-menumanager/main/pics/screenshots/01-multi.png</screenshot>
+      <screenshot>https://raw.githubusercontent.com/developer-labs-lcc/glpi-menumanager/main/pics/screenshots/02-icons.png</screenshot>
+      <screenshot>https://raw.githubusercontent.com/developer-labs-lcc/glpi-menumanager/main/pics/screenshots/03-whynot.png</screenshot>
+      <screenshot>https://raw.githubusercontent.com/developer-labs-lcc/glpi-menumanager/main/pics/screenshots/04-preview.png</screenshot>
+      <screenshot>https://raw.githubusercontent.com/developer-labs-lcc/glpi-menumanager/main/pics/screenshots/05-copy.png</screenshot>
+      <screenshot>https://raw.githubusercontent.com/developer-labs-lcc/glpi-menumanager/main/pics/screenshots/06-cleanup.png</screenshot>
+      <screenshot>https://raw.githubusercontent.com/developer-labs-lcc/glpi-menumanager/main/pics/screenshots/07-filter.png</screenshot>
+      <screenshot>https://raw.githubusercontent.com/developer-labs-lcc/glpi-menumanager/main/pics/screenshots/08-transfer.png</screenshot>
+      <screenshot>https://raw.githubusercontent.com/developer-labs-lcc/glpi-menumanager/main/pics/screenshots/09-help.png</screenshot>
+      <screenshot>https://raw.githubusercontent.com/developer-labs-lcc/glpi-menumanager/main/pics/screenshots/10-general.png</screenshot>
+   </screenshots>
+</root>
