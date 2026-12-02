@@ -25,6 +25,8 @@ use GlpiPlugin\Menumanager\Preferences;
 use GlpiPlugin\Menumanager\Pro;
 use Symfony\Component\HttpFoundation\Request;
 
+/** @var DBmysql $DB */
+
 require dirname(__DIR__) . '/php/bootstrap.php';
 
 $target = $argv[2] ?? '';
@@ -78,6 +80,19 @@ file_put_contents(Backup::path(), json_encode(['plugin' => 'menumanager', 'date'
 Html::generateMenuSession();
 plugin_init_menumanager();
 
+// The UI test checks English texts, whatever language the user has set in GLPI. Setting the session is not enough:
+// when the editor stores a value in GLPI's configuration (e.g. the counted users, see Pro::trackUsers()), GLPI loads
+// the preferences of the user into the session again, with the language. So the user's language is English while
+// the page is rendered, and the former one is put back at the end (also after an error).
+$test_user     = (int) Session::getLoginUserID();
+$test_language = $DB->request(['SELECT' => 'language', 'FROM' => User::getTable(), 'WHERE' => ['id' => $test_user]])->current()['language'] ?? null;
+$DB->update(User::getTable(), ['language' => 'en_GB'], ['id' => $test_user]);
+register_shutdown_function(static function () use ($test_user, $test_language): void {
+    global $DB;
+    $DB->update(User::getTable(), ['language' => $test_language], ['id' => $test_user]);
+});
+Session::loadLanguage('en_GB');
+$_SESSION['glpilanguage'] = 'en_GB';
 ob_start();
 // argv[4] (optional): entry whose dialog the editor opens at once ("edit" parameter)
 $query = 'scope=central' . (($argv[4] ?? '') !== '' ? '&edit=' . rawurlencode($argv[4]) : '');
