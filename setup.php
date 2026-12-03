@@ -6,8 +6,9 @@
  * @link      https://developer-labs.com/en/glpi-development/
  * @copyright Developer Labs LLC
  * @license   GPL-3.0-or-later – see LICENSE
- * @version   0.9.0
+ * @version   0.9.1
  * @created   2026-10-23
+ * @changed   2026-12-03
  */
 
 use Glpi\Plugin\Hooks;
@@ -26,7 +27,7 @@ use GlpiPlugin\Menumanager\Stats;
 use function Safe\json_encode;
 
 /** @phpstan-ignore theCodingMachineSafe.function (safe to assume this isn't already defined) */
-define('PLUGIN_MENUMANAGER_VERSION', '0.9.0');
+define('PLUGIN_MENUMANAGER_VERSION', '0.9.1');
 
 // Minimal GLPI version, inclusive. No upper bound on purpose (tested with GLPI 11 and 12).
 /** @phpstan-ignore theCodingMachineSafe.function (safe to assume this isn't already defined) */

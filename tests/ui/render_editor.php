@@ -6,8 +6,9 @@
  * @link      https://developer-labs.com/en/glpi-development/
  * @copyright Developer Labs LLC
  * @license   GPL-3.0-or-later – see LICENSE
- * @version   0.9.0
+ * @version   0.9.1
  * @created   2026-10-23
+ * @changed   2026-12-03
  */
 
 // Renders the editor page (scope "central") as GLPI would, into the file given as argv[2]

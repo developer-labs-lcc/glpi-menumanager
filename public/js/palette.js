@@ -11,8 +11,9 @@
  * @link      https://developer-labs.com/en/glpi-development/
  * @copyright Developer Labs LLC
  * @license   GPL-3.0-or-later – see LICENSE
- * @version   0.9.0
+ * @version   0.9.1
  * @created   2026-10-28
+ * @changed   2026-12-03
  */
 (function () {
     'use strict';

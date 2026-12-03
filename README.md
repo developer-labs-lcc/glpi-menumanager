@@ -1996,10 +1996,17 @@ Translations: `tools/update_locales.py` extracts the texts (domain `menumanager`
 `locales/*.po` and compiles the `.mo` files (`--check` only reports missing translations). Then
 `bin/console cache:clear` in GLPI.
 
-Languages: German (`de_DE`; the plugin is called "Menü-Manager" there) and English (`en_GB`, `en_US`). The English files are filled
-automatically from the source texts. A file for every English variant GLPI offers is needed: for
-a language without a file, GLPI loads the plugin texts in the default language of the system
-(e.g. German), while its own texts follow the user's language.
+Languages: English (`en_GB`, `en_US`; filled automatically from the source texts), German (`de_DE`; the plugin is
+called "Menü-Manager" there), French (`fr_FR`, `fr_CA`, `fr_BE`), Portuguese (`pt_BR`, `pt_PT`, each translated on its
+own), Spanish (`es_ES`, `es_419`, `es_MX`, `es_AR`, `es_CO`, `es_CL`, `es_EC`, `es_VE`, one neutral text), Russian
+(`ru_RU`), Polish (`pl_PL`), Italian (`it_IT`) and Japanese (`ja_JP`) – the same languages as the plugin PDF2Text.
+Outside German the product name stays "Menu Manager". GLPI's own words are used for GLPI's terms (from GLPI's
+translations, e.g. French "suivi", Brazilian "acompanhamento", Japanese "フォロー"); Japanese keeps the half-width
+spaces between Japanese and Latin text as GLPI's Japanese translation does. The languages other than English and
+German were translated with AI assistance (checked automatically: placeholders, help links, tags) – corrections by
+native speakers are welcome as issues on GitHub. A file for every regional variant GLPI offers is needed: for a
+language without a file, GLPI loads the plugin texts in the default language of the system (e.g. German), while its
+own texts follow the user's language; the Spanish and French variants are copies of `es_ES` and `fr_FR`.
 
 Code style and static analysis follow Teclib's plugin template. They need the plugin in the
 `plugins/menumanager` directory of a GLPI development checkout (`composer install` in GLPI):
@@ -2021,6 +2028,10 @@ The plugin catalog reads `menumanager.xml` from the `main` branch, also its scre
 `pics/screenshots/*.png` on GitHub, English; the German ones are in `pics/screenshots/de/`). The screenshots are
 the ones of the product page on developer-labs.com (taken from its `img/projects/glpi/menu-manager/<lang>/*.webp`),
 which also shows the demo video.
+
+`menumanager.xml` also declares the git source in a `<gitupdate>` block (repository, branch `main`).
+GLPI and the catalog ignore it; the plugin [Git Plugin Installer](https://github.com/FathiBenNasr/gitplugins)
+(`gitplugins`) reads it to offer installs and updates straight from GitHub.
 
 ## Need a plugin for your company?
 

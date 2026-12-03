@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.1
+
+- Translations: French (`fr_FR`, `fr_BE`, `fr_CA`), Spanish (`es_ES` and the Latin American variants `es_419`,
+  `es_MX`, `es_AR`, `es_CO`, `es_CL`, `es_EC`, `es_VE`, one neutral text), Portuguese (`pt_BR`, `pt_PT`), Italian,
+  Polish, Russian and Japanese – the languages of the plugin PDF2Text.
+- Hardening found by code scanning: the quick search skips links with the schemes `javascript:`, `data:` and
+  `vbscript:`; the text editor inserts only images of the plugin's own image store.
+- `menumanager.xml` declares the git source (`<gitupdate>`) for the plugin Git Plugin Installer.
+- UI test: the editor page is rendered in English whatever language the test user has set.
+
 ## 0.9.0
 
 - First version: editor for the main menu of GLPI (standard and simplified interface) in

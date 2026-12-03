@@ -12,7 +12,7 @@ msgstr ""
 msgid "Menu Manager: the backup could not be written to %s before uninstalling, so the layouts and settings could not be saved."
 msgstr "Menü-Manager: Die Sicherung konnte vor der Deinstallation nicht nach %s geschrieben werden, die Layouts und Einstellungen wurden daher nicht gesichert."
 
-#: setup.php:115 src/Controller/ConfigController.php:2454
+#: setup.php:116 src/Controller/ConfigController.php:2454
 #: src/Controller/ConfigController.php:3252
 #: src/Controller/ConfigController.php:3509
 #: src/Controller/ConfigController.php:706 templates/config.html.twig:1370
@@ -22,19 +22,19 @@ msgstr "Menü-Manager: Die Sicherung konnte vor der Deinstallation nicht nach %s
 msgid "Extra menu"
 msgstr "Zusatzmenü"
 
-#: setup.php:116
+#: setup.php:117
 msgid "Open the extra menu"
 msgstr "Zusatzmenü öffnen"
 
-#: setup.php:118 src/Controller/ConfigController.php:3508
+#: setup.php:119 src/Controller/ConfigController.php:3508
 msgid "Collapse menu"
 msgstr "Menü einklappen"
 
-#: setup.php:119
+#: setup.php:120
 msgid "Expand menu"
 msgstr "Menü ausklappen"
 
-#: setup.php:168 src/Controller/ConfigController.php:3330 src/MenuHook.php:921
+#: setup.php:169 src/Controller/ConfigController.php:3330 src/MenuHook.php:921
 #: src/Rights.php:113 src/Rights.php:49 src/Rights.php:76 src/Sync.php:85
 #: templates/config.html.twig:1717 templates/config.html.twig:1947
 #: templates/config.html.twig:22 templates/config.html.twig:44
@@ -42,29 +42,29 @@ msgstr "Menü ausklappen"
 msgid "Menu Manager"
 msgstr "Menü-Manager"
 
-#: setup.php:186 src/Controller/ConfigController.php:1452
+#: setup.php:187 src/Controller/ConfigController.php:1452
 #: src/Controller/ConfigController.php:1700 src/Frequent.php:306
 #: src/MenuHook.php:459 templates/config.html.twig:1447
 #: templates/help.html.twig:237 templates/help.html.twig:279
 msgid "Favorites"
 msgstr "Favoriten"
 
-#: setup.php:186 src/Frequent.php:306 templates/config.html.twig:1454
+#: setup.php:187 src/Frequent.php:306 templates/config.html.twig:1454
 #: templates/help.html.twig:284
 msgid "Frequently visited"
 msgstr "Häufig besucht"
 
-#: setup.php:186 src/Controller/ConfigController.php:1704
+#: setup.php:187 src/Controller/ConfigController.php:1704
 #: src/Controller/ConfigController.php:3313 src/MenuHook.php:469
 #: templates/config.html.twig:1467 templates/help.html.twig:292
 msgid "Recently viewed"
 msgstr "Zuletzt angesehen"
 
-#: setup.php:187
+#: setup.php:188
 msgid "Shown by the Menu Manager – set in its settings, tab Personal"
 msgstr "Angezeigt vom Menü-Manager – einstellbar in seinen Einstellungen, Reiter „Persönlich“"
 
-#: setup.php:197 src/Controller/ConfigController.php:3052
+#: setup.php:198 src/Controller/ConfigController.php:3052
 #: src/Controller/ConfigController.php:708 templates/config.html.twig:1176
 #: templates/config.html.twig:1380 templates/config.html.twig:1419
 #: templates/config.html.twig:1517 templates/config.html.twig:622
@@ -72,7 +72,7 @@ msgstr "Angezeigt vom Menü-Manager – einstellbar in seinen Einstellungen, Rei
 msgid "Footer"
 msgstr "Fußleiste"
 
-#: setup.php:205 src/Controller/ConfigController.php:3054
+#: setup.php:206 src/Controller/ConfigController.php:3054
 #: src/Controller/ConfigController.php:707 templates/config.html.twig:1167
 #: templates/config.html.twig:1375 templates/config.html.twig:1517
 #: templates/config.html.twig:622 templates/help.html.twig:116
