@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.2
+
+- Japanese: full-width brackets （…） instead of half-width ones with spaces, as usual in Japanese texts.
+- Editor: "Undo" and "Redo" stay side by side when the row of tools wraps (longer labels, e.g. in Russian).
+
 ## 0.9.1
 
 - Translations: French (`fr_FR`, `fr_BE`, `fr_CA`), Spanish (`es_ES` and the Latin American variants `es_419`,

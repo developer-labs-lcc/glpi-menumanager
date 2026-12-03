@@ -6,8 +6,9 @@
  * @link      https://developer-labs.com/en/glpi-development/
  * @copyright Developer Labs LLC
  * @license   GPL-3.0-or-later – see LICENSE
- * @version   0.9.0
+ * @version   0.9.2
  * @created   2026-10-23
+ * @changed   2026-12-03
  */
 
 .mm-sector-head,
@@ -189,9 +190,17 @@
    small fields are 2rem high, Tabler's small buttons lower), so the controls of a row line up */
 #mm-form > .card-header > .card-actions > .btn,
 #mm-form > .card-header > .card-actions > .mm-filter > .btn,
+#mm-form > .card-header > .card-actions > .mm-undo-redo > .btn,
 #mm-form > .card-header > .card-actions > .form-control,
 #mm-form > .card-header > .card-actions > .form-select {
     min-height: 2rem;
+}
+
+/* Undo and redo stay together when the row of tools wraps (same gap as between the other tools) */
+#mm-form > .card-header > .card-actions > .mm-undo-redo {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    gap: 0.5rem;
 }
 
 /* Phones: the search fills its row (the filters and buttons below it) */
